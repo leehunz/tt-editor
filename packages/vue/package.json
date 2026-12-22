@@ -4,7 +4,7 @@
   "description": "Vue 3 component for TT Editor",
   "license": "BSD-3-Clause",
   "author": "Hunjoo Lee",
-  "homepage": "https://github.com/leehunz/tt-editor#readme",
+  "homepage": "https://tt-editor.actionmask.net",
   "bugs": "https://github.com/leehunz/tt-editor/issues",
   "repository": {
     "type": "git",
