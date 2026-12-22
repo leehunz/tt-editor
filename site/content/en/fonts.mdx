@@ -1,0 +1,50 @@
+# Fonts
+
+Pass `fonts` and the toolbar gets a font list. Without it there is no list, and text uses
+the font of your page.
+
+```tsx
+import { commonFonts } from '@tt-editor/core/model';
+
+const fonts = [
+  { id: 'brand', label: 'Brand Sans', family: '"Brand Sans", sans-serif' },
+  ...commonFonts,
+];
+
+<TTEditor preset="board" fonts={fonts} />;
+```
+
+`commonFonts` has 44 popular fonts: Korean and Latin web fonts, and the fonts that come
+with Windows and macOS. Use the full list or filter it to what you need. Consecutive fonts with the
+same `group` are listed under one heading.
+
+## Load web fonts yourself
+
+The editor does not download font files. Load the ones you offer with `@font-face` or a
+stylesheet from a font service. If a font is not loaded or not installed on the
+reader's device, the browser falls back to another font in `family`.
+
+## Show the fonts to readers
+
+Give `renderHTML()` the same list.
+
+```ts
+renderHTML(post.body, { fonts });
+```
+
+This writes `font-family` as an inline style. If your content security policy forbids
+inline styles, leave `fonts` out and write the rules in CSS:
+
+```css
+[data-tt-font='brand'] {
+  font-family: 'Brand Sans', sans-serif;
+}
+```
+
+## Changing the list later
+
+Documents store only the `id`. You can change `label` and `family` at any time. If you
+change or remove an `id`, posts that use it fall back to the default font, but the value
+stays in the document.
+
+Chat does not offer fonts by default. Add `'font'` to `formats` to allow them.

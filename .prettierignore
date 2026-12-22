@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.nuxt
+.output
+package-lock.json
+test-results
+playwright-report
+# 원본과의 차이를 추적하기 위해 포크한 코드는 포맷하지 않는다.
+packages/core/src/engine
+packages/core/test/engine
+.private

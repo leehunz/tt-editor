@@ -1,0 +1,104 @@
+# Document format
+
+Documents use the format `tt-delta`, version 1. It is based on Quill Delta: a list of text
+inserts with attributes. The version is independent of the SDK version.
+
+```json
+{
+  "format": "tt-delta",
+  "version": 1,
+  "ops": [
+    { "insert": "Minutes" },
+    { "insert": "\n", "attributes": { "header": 2 } },
+    { "insert": "The next meeting is on " },
+    { "insert": "Friday", "attributes": { "bold": true } },
+    { "insert": ".\n" }
+  ]
+}
+```
+
+Keep IDs, authors and revisions outside. Unknown fields are rejected.
+
+## Attributes
+
+| Attribute                                   | On      | Values                                                               |
+| ------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `bold` `italic` `underline` `strike` `code` | Text    | `true`                                                               |
+| `link`                                      | Text    | URL starting with `http://`, `https://`, `mailto:`, `tel:` or `sms:` |
+| `font`                                      | Text    | Font ID: 1–64 letters, digits, `_` or `-`                            |
+| `header`                                    | Newline | `1`, `2`, `3`                                                        |
+| `list`                                      | Newline | `"bullet"`, `"ordered"`                                              |
+| `indent`                                    | Newline | `1`–`8`, only with `list`                                            |
+| `blockquote` `code-block`                   | Newline | `true`                                                               |
+| `table`                                     | Newline | `{ "id", "row" }`, both 1–64 letters, digits, `_` or `-`             |
+| `alt`                                       | Image   | Up to 1,000 characters                                               |
+| `width`                                     | Image   | Whole number from `1` to `10000`, in CSS pixels                      |
+
+- A line can have only one of `header`, `list`, `blockquote`, `code-block` and `table`.
+- Text in a code block has no formats, and a code block has no images.
+
+## Images
+
+```json
+{
+  "insert": { "image": "asset-81f2" },
+  "attributes": { "alt": "Sales by month", "width": 480 }
+}
+```
+
+The value is an [asset ID](/en/docs/images), not a URL. An image can also have a `link`.
+
+## Tables
+
+Each cell is a line with a `table` attribute. Consecutive lines with the same `id` are one
+table, and those with the same `row` are one row. Every row has the same number of cells.
+
+```json
+[
+  { "insert": "Name" },
+  { "insert": "\n", "attributes": { "table": { "id": "t1", "row": "r1" } } },
+  { "insert": "Quantity" },
+  { "insert": "\n", "attributes": { "table": { "id": "t1", "row": "r1" } } }
+]
+```
+
+## Extensions
+
+An [extension](/en/docs/extensions) adds attributes and embeds under its own name.
+
+```json
+[
+  { "insert": { "mention": { "id": "u1", "name": "Hana" } } },
+  { "insert": "\n", "attributes": { "align": "center" } }
+]
+```
+
+Block attributes of extensions are not available in code blocks. Without the extension,
+the document is rejected rather than shown with parts missing.
+
+## Normal form
+
+`parseDocument()` normalizes the document without losing data, so equivalent documents
+produce identical JSON.
+
+- Every document ends with a newline. An empty one is `"\n"`.
+- Neighboring text with equal attributes is joined, and attributes have a fixed order.
+- Attributes that are `null` or `false` are removed.
+- Non-adjacent tables or rows that share an ID are assigned new IDs.
+- A paragraph is added when a document ends with a table.
+
+## Issues
+
+| Code                     | Meaning                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| `invalid-structure`      | Not a document, or it contains `retain` or `delete`          |
+| `unknown-version`        | Written by a newer SDK                                       |
+| `unknown-field`          | A field that is not part of the format                       |
+| `unsupported-embed`      | Unknown embed, or a value that is not allowed                |
+| `unsupported-attribute`  | Unknown format, or one that this editor does not allow       |
+| `unsupported-value`      | Value that is not allowed                                    |
+| `conflicting-attributes` | Attributes that cannot be combined or are in the wrong place |
+| `uneven-table`           | Rows with different numbers of cells                         |
+| `too-long`               | Longer than `maxLength`                                      |
+
+Each issue has a `code`, a `path` such as `ops[3].attributes.color`, and a `message`.

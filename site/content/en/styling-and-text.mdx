@@ -1,0 +1,59 @@
+# Styling and languages
+
+## CSS variables
+
+Set them on `:root` or on any element around the editor. The font comes from your page.
+
+| Variable                                                                                                  | Used for                                                                                    |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--tt-surface` `--tt-text` `--tt-border`                                                                  | Background, text and borders of the toolbar and dialogs                                     |
+| `--tt-accent` `--tt-accent-text` `--tt-error-color`                                                       | Active buttons and focus, text on the primary button, errors                                |
+| `--tt-toolbar-top`                                                                                        | Offset of the toolbar under a fixed page header                                             |
+| `--tt-padding` `--tt-min-height` `--tt-chat-max-height`                                                   | Space around the content, its minimum height, and the maximum height in chat                |
+| `--tt-paragraph-gap`                                                                                      | Space between paragraphs in the `board` preset. Use the same value where posts are rendered |
+| `--tt-link-color` `--tt-code-background` `--tt-quote-border` `--tt-table-border` `--tt-placeholder-color` | Content                                                                                     |
+
+```css
+.post-form {
+  --tt-accent: #7a2ff0;
+  --tt-padding: 32px;
+  --tt-min-height: 320px;
+}
+```
+
+## Dark mode
+
+The default colors follow the `color-scheme` of the page.
+
+```css
+:root {
+  color-scheme: light dark; /* follow the system */
+}
+
+.dark {
+  color-scheme: dark;
+}
+```
+
+Write it in a CSS rule as above. Next.js and other tools compile `light-dark()` colors, and
+the result does not follow a `color-scheme` set through the `style` attribute.
+
+## Language
+
+`locale` is `'ko'` (default) or `'en'`. Override individual strings with `messages`, or pass all
+keys to support another language.
+
+```tsx
+<TTEditor
+  preset="chat"
+  locale="en"
+  messages={{ send: 'Post reply', link: 'Add link' }}
+/>
+```
+
+The `Messages` type lists every key.
+
+## Accessibility
+
+Always pass `ariaLabel`. It is the name of the editing area for screen readers. The
+toolbar, menus and dialogs can be used [with the keyboard](/en/docs/presets-and-toolbar#keyboard).

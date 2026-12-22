@@ -1,0 +1,142 @@
+# API
+
+| 임포트 경로                 | 내용                                     | 서버(SSR)     |
+| --------------------------- | ---------------------------------------- | ------------- |
+| `@tt-editor/core`           | `createEditor()`, `model`, `render` 전체 | import만 가능 |
+| `@tt-editor/core/model`     | 문서 타입, 검증, Quill 변환              | 가능          |
+| `@tt-editor/core/render`    | HTML과 텍스트 렌더링                     | 가능          |
+| `@tt-editor/core/style.css` | 에디터의 스타일                          |               |
+| `@tt-editor/react`          | React용 `<TTEditor>`                     | 가능          |
+| `@tt-editor/vue`            | Vue용 `<TTEditor>`                       | 가능          |
+
+## createEditor(element, options)
+
+`element` 안에 에디터를 만들고 [에디터 객체](#에디터)를 반환합니다. `options.document`를 열 수
+없으면 `DocumentError`를 던집니다.
+
+| 옵션          | 타입                                     | 설명                                                          |
+| ------------- | ---------------------------------------- | ------------------------------------------------------------- |
+| `document`    | `TTDocument`                             | 열 문서                                                       |
+| `preset`      | `'board' \| 'chat'`                      | [화면 구성](/ko/docs/presets-and-toolbar)                     |
+| `formats`     | `FormatName[]`                           | 쓸 수 있는 기본 서식                                          |
+| `extensions`  | `Extension[]`                            | [추가할 확장](/ko/docs/extensions)                            |
+| `toolbar`     | `string[][]`                             | [도구 모음 배치](/ko/docs/presets-and-toolbar#도구-모음-배치) |
+| `fonts`       | `FontOption[]`                           | 고를 수 있는 [글꼴](/ko/docs/fonts)                           |
+| `upload`      | `(file, signal) => Promise<{ assetId }>` | [이미지 저장](/ko/docs/images)                                |
+| `imageUrl`    | `(assetId) => string \| null`            | 이미지의 URL                                                  |
+| `locale`      | `'ko' \| 'en'`                           | 화면 문구의 언어. 기본값은 `'ko'`                             |
+| `messages`    | `Partial<Messages>`                      | [바꿀 문구](/ko/docs/styling-and-text#언어)                   |
+| `readOnly`    | `boolean`                                | 읽기 전용으로 열기                                            |
+| `placeholder` | `string`                                 | 비어 있을 때 보이는 안내                                      |
+| `ariaLabel`   | `string`                                 | 스크린 리더가 읽는 편집 영역의 이름                           |
+
+## 컴포넌트
+
+React와 Vue 컴포넌트는 위 옵션을 그대로 받으며 다음이 다릅니다.
+
+| React                       | Vue                 | 설명                                                   |
+| --------------------------- | ------------------- | ------------------------------------------------------ |
+| `initialDocument`           | `:initial-document` | `document` 대신 씁니다. 처음 한 번만 읽습니다          |
+|                             | `v-model`           | 문서 전체를 양방향 바인딩할 때                         |
+| `ref`                       | `ref`의 `.editor`   | 에디터 객체. 문서를 열지 못했으면 `null`               |
+| `onChange(event, editor)`   | `@change`           | `change` 이벤트                                        |
+| `onConflict(event, editor)` | `@conflict`         | `conflict` 이벤트                                      |
+| `onSubmit(event, editor)`   | `@submit`           | `submit` 이벤트                                        |
+| `onFiles(files, editor)`    | `@files`            | `files` 이벤트                                         |
+| `onError(error)`            | `@error`            | 문서를 열지 못했을 때. 처리하지 않으면 오류를 던집니다 |
+| `className`, `id`           | `class`, `id`       | 에디터를 담는 요소의 속성                              |
+
+`readOnly`, `upload`, `imageUrl`은 언제든 바꿀 수 있습니다. 나머지는 처음에만 읽습니다.
+
+## 에디터
+
+### 문서
+
+| 메서드                            | 설명                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `getDocument()`                   | 문서의 사본                                                                  |
+| `setDocument(document, options?)` | 문서를 바꾸고 [상태](/ko/docs/saving-and-rendering#문서-바꾸기)를 반환합니다 |
+| `getHTML()`, `getText()`          | 문서를 HTML이나 텍스트로 변환합니다                                          |
+| `getRevision()`                   | 바뀔 때마다 1씩 커지는 번호                                                  |
+| `getContents({ index, length })`  | 문서 일부의 ops                                                              |
+| `applyDelta({ ops })`             | [문서를 바꿉니다](/ko/docs/extensions#문서-바꾸기). 적용하지 못하면 `false`  |
+
+### 선택과 명령
+
+| 메서드                            | 설명                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `execute(command, …)`             | [명령](#명령)을 실행합니다. 지금 실행할 수 없으면 `false`                    |
+| `canExecute(command, …)`          | 실행할 수 있는지                                                             |
+| `getActiveFormats()`              | 선택한 곳의 서식. 값이 섞여 있으면 배열이고, 서식이 없는 부분은 `null`입니다 |
+| `getSelection()`                  | `{ index, length }`. 포커스가 다른 곳에 있으면 마지막 선택                   |
+| `setSelection({ index, length })` | 범위를 선택하고 에디터로 포커스를 옮깁니다                                   |
+| `getBounds({ index, length })`    | 화면 기준의 `DOMRect`. 팝업을 띄울 때 씁니다                                 |
+
+### 이미지
+
+| 메서드                                | 설명                                              |
+| ------------------------------------- | ------------------------------------------------- |
+| `uploadImages(files)`                 | 선택한 위치에 이미지 파일을 삽입하고 업로드합니다 |
+| `getUploads()`                        | 업로드 중이거나 실패한 이미지                     |
+| `retryUpload(id)`, `removeUpload(id)` | 다시 올리거나 지웁니다                            |
+
+### 그 밖에
+
+| 메서드                  | 설명                                                               |
+| ----------------------- | ------------------------------------------------------------------ |
+| `on(event, handler)`    | [이벤트](#이벤트)를 구독하고, 해제하는 함수를 반환합니다           |
+| `submit()`              | 조합 중인 글자를 확정하고 `submit`을 보냅니다                      |
+| `setReadOnly(readOnly)` | 읽기 전용 모드를 설정하거나 해제합니다                             |
+| `focus()`               | 에디터로 포커스를 옮깁니다                                         |
+| `destroy()`             | 에디터와 리소스를 정리합니다. 컴포넌트 사용 시 자동으로 호출됩니다 |
+
+## 명령
+
+켜고 끄는 서식은 `true`나 `false`를 받고, 생략하면 현재 상태를 전환(토글)합니다.
+
+| 명령                                        | 인자                                             |
+| ------------------------------------------- | ------------------------------------------------ |
+| `bold` `italic` `underline` `strike` `code` | `enabled?`                                       |
+| `blockquote` `codeBlock`                    | `enabled?`                                       |
+| `header`                                    | `1`, `2`, `3`. `null`이면 일반 단락              |
+| `list`                                      | `'bullet'`, `'ordered'`, `null`                  |
+| `indent` `outdent`                          | 없음 (목록에서만 동작)                           |
+| `font`                                      | 글꼴 ID나 `null`                                 |
+| `link`                                      | `url`이나 `null`, 선택한 텍스트를 대체할 `text?` |
+| `insertImage`                               | `assetId`, `{ alt?, width? }?`                   |
+| `updateImage`                               | 고른 이미지의 `{ alt?, width? }`                 |
+| `insertTable`                               | `rows`, `columns`                                |
+| `insertRow`                                 | `'above'`, `'below'`                             |
+| `insertColumn`                              | `'before'`, `'after'`                            |
+| `deleteRow` `deleteColumn` `deleteTable`    |                                                  |
+| `insertText`                                | `text`                                           |
+| `clearFormat` `undo` `redo`                 |                                                  |
+| 확장 서식의 이름                            | 값. `null`이면 지움                              |
+
+## 이벤트
+
+| 이벤트        | 값                                         | 언제                                                         |
+| ------------- | ------------------------------------------ | ------------------------------------------------------------ |
+| `change`      | `{ revision, source, changeDelta }`        | 문서가 바뀜. `source`는 `'user'`, `'api'`, `'load'`          |
+| `conflict`    | `{ document, expectedRevision, revision }` | 미뤄 둔 `setDocument()`를 적용하지 못함                      |
+| `submit`      | `{ document, revision, isEmpty }`          | 사용자가 전송을 요청했거나 `submit()`을 부름                 |
+| `files`       | `File[]`                                   | 본문에 삽입되지 않는 파일을 붙여넣거나 끌어다 놓음           |
+| `keydown`     | `KeyboardEvent`                            | 본문에서 키를 누름. `true`를 반환하면 에디터가 처리하지 않음 |
+| `statechange` |                                            | 선택, 서식, 실행 취소, 업로드 상태가 바뀌었을 수 있음        |
+
+이벤트 핸들러에서 발생한 오류는 전역 오류로 보고되며, 에디터와 다른 핸들러는 계속 동작합니다.
+
+## 함수
+
+| 함수                              | 설명                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `parseDocument(input, options?)`  | `{ ok: true, document }`나 `{ ok: false, issues, original }`. 옵션은 `formats`, `extensions`, `maxLength`     |
+| `renderHTML(document, options?)`  | HTML 문자열. 옵션은 `imageUrl`, `fonts`, `extensions`. 읽을 수 없으면 `DocumentError`를 던집니다              |
+| `renderText(document, options?)`  | 텍스트. 표의 셀은 탭으로 나눕니다                                                                             |
+| `createEmptyDocument()`           | 빈 단락 하나가 있는 문서                                                                                      |
+| `fromQuillDelta(delta, options?)` | [Quill Delta를 변환합니다](/ko/docs/migrate-from-quill). `lossy`가 `true`이면 지원하지 않는 요소를 제외합니다 |
+| `toQuillDelta(document)`          | Delta 도구에 넘길 ops                                                                                         |
+| `isAssetId(value)`                | 에셋 ID로 사용할 수 있는 값인지 여부를 반환합니다                                                             |
+| `sanitizeUrl(value)`              | 링크에 쓸 수 있으면 그 URL, 아니면 `null`                                                                     |
+
+`commonFonts`와 `FORMAT_NAMES`도 내보냅니다.

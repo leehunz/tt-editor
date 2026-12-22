@@ -1,0 +1,91 @@
+# Migrating from Quill
+
+This guide moves posts and pages from Quill 1.3 or 2.0. The document is based on Quill
+Delta, but themes, modules and internal APIs are not compatible.
+
+## Convert posts
+
+**Do not overwrite the originals.** Store converted posts in a new column until you are
+sure you will not go back.
+
+```ts
+import { fromQuillDelta } from '@tt-editor/core/model';
+
+async function convert(delta) {
+  // Images are stored as asset IDs, so move the files first.
+  const ops = await Promise.all(
+    delta.ops.map(async (op) =>
+      op.insert?.image
+        ? { ...op, insert: { image: await toAssetId(op.insert.image) } }
+        : op,
+    ),
+  );
+  const exact = fromQuillDelta({ ops });
+  if (exact.ok) return { document: exact.document, lost: [] };
+
+  const result = fromQuillDelta({ ops }, { lossy: true });
+  return {
+    document: result.ok ? result.document : null,
+    lost: result.issues,
+  };
+}
+```
+
+You write `toAssetId`. Quill images can be external URLs or `data:` URLs, so check the
+type and size before you store them.
+
+Run the conversion on all posts without saving first, and count what is in `lost`. Then
+decide whether to go on.
+
+| Quill                                               | Result                                                                                       |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Bold, italic, underline, strikethrough, inline code | Kept                                                                                         |
+| Headings 1–3, quotes, lists, indented lists         | Kept                                                                                         |
+| Links                                               | Kept for `http`, `https`, `mailto`, `tel`, `sms`. Lost without a scheme, such as `/path`     |
+| Code blocks (`true`, `"plain"`)                     | Kept                                                                                         |
+| Code blocks with a language                         | Become normal text. Change the value to `true` first to keep them                            |
+| Tables                                              | Kept. A table with uneven rows becomes text                                                  |
+| Images                                              | Kept once they are asset IDs, with `alt` and `width`                                         |
+| Fonts by name, such as `"serif"`                    | Kept as a font ID. Add the same `id` to `fonts`                                              |
+| Checklists                                          | Become normal text. Change the value to `"bullet"` first to keep the list                    |
+| Headings 4–6                                        | Become normal text. Change the value to `3` first to keep them                               |
+| Colors, sizes, alignment, sub- and superscript      | The text stays and the format is lost, unless an [extension](/en/docs/extensions) defines it |
+| Videos, formulas, custom embeds                     | Lost, unless an extension defines them                                                       |
+
+To keep a custom format, write an extension with the same name and pass it as
+`extensions`:
+
+```ts
+fromQuillDelta(delta, { extensions: [align] });
+```
+
+If you stored HTML, load it into Quill in a browser first and extract the Delta with
+`quill.clipboard.convert({ html })`.
+
+## Replace the API
+
+| Quill                                             | TT Editor                                                         |
+| ------------------------------------------------- | ----------------------------------------------------------------- |
+| `new Quill(el, { theme, placeholder, readOnly })` | `createEditor(el, { preset, placeholder, readOnly })`             |
+| `getContents()`                                   | `getDocument()`                                                   |
+| `setContents(delta)`                              | `setDocument(document)`                                           |
+| `updateContents(delta)`                           | `applyDelta(delta)`                                               |
+| `root.innerHTML`, `getSemanticHTML()`             | `renderHTML(document)`                                            |
+| `format('bold', true)`                            | `execute('bold', true)`                                           |
+| `getSelection()`, `setSelection(i, n)`            | `getSelection()`, `setSelection({ index, length })`               |
+| `insertEmbed(i, 'image', url)`                    | `execute('insertImage', assetId)` or `uploadImages(files)`        |
+| `on('text-change', …)`                            | `on('change', …)`                                                 |
+| `on('selection-change', …)`                       | `on('statechange', …)`                                            |
+| `enable(false)`                                   | `setReadOnly(true)`                                               |
+| `Quill.register()`, modules                       | [`extensions`](/en/docs/extensions)                               |
+| (none)                                            | `destroy()`. Always call it on unmount or before leaving the page |
+
+## Switch over
+
+1. Add the new column and fill it. Leave the original column alone.
+2. Switch the post view page to `renderHTML()` and compare it with the old output.
+3. Switch the editor page. From that point on, new posts are written only to the new column.
+
+Before step 3, you can roll back by reading from the old column again. After it, you would have to
+convert new posts to Quill. `toQuillDelta()` copies the ops, but you have to convert the
+images and tables yourself. Start step 3 with one board or a few users.

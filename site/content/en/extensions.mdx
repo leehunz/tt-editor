@@ -1,0 +1,253 @@
+# Writing extensions
+
+An extension is a plain object that adds formats, commands, toolbar items, shortcuts or
+event handlers. Use only the parts you need.
+
+```tsx
+import type { Extension } from '@tt-editor/core';
+
+const extensions: Extension[] = [highlight, align];
+
+<TTEditor preset="board" extensions={extensions} />;
+```
+
+Define the list outside your component. It is read once, when the editor is created.
+
+## Text formats
+
+A text format wraps a run of text. This one adds a highlighter:
+
+```ts title="highlight.ts"
+import type { Extension } from '@tt-editor/core';
+
+const COLORS = ['yellow', 'blue', 'pink'];
+
+export const highlight: Extension = {
+  formats: {
+    highlight: {
+      type: 'inline',
+      tag: 'mark',
+      parse: (value) => COLORS.find((color) => color === value),
+      attributes: (color) => ({ class: `highlight-${color}` }),
+    },
+  },
+};
+```
+
+This single definition covers the editor, the rendered HTML, copy and paste, and document
+validation. Every format also gets a command with its own name:
+
+```ts
+editor.execute('highlight', 'pink'); // turn on
+editor.execute('highlight', null); // turn off
+editor.getActiveFormats().highlight; // 'pink'
+```
+
+`parse` receives untrusted input. Return the value to store, or `null` to reject it. The
+stored value must be a non-empty string, a number other than 0, or `true`. For an on/off
+format, accept only `true`; then `execute('spoiler')` without a value toggles it.
+
+## Block formats
+
+A block format adds attributes to the paragraph element. It works together with
+headings, lists, quotes and table cells, but not in code blocks.
+
+```ts title="align.ts"
+export const align: Extension = {
+  formats: {
+    align: {
+      type: 'block',
+      parse: (value) =>
+        value === 'center' || value === 'right' ? value : null,
+      attributes: (value) => ({ style: { 'text-align': value } }),
+    },
+  },
+};
+```
+
+Do not store the default. Here, left alignment is the absence of `align`, so
+`execute('align', null)` goes back to it.
+
+## Embeds
+
+An embed sits in the text like a single character. Its value can be any JSON.
+
+```ts title="mention.ts"
+export const mention: Extension = {
+  formats: {
+    mention: {
+      type: 'embed',
+      parse: (value: any) =>
+        typeof value?.id === 'string' && typeof value?.name === 'string'
+          ? { id: value.id, name: value.name }
+          : null,
+      render: ({ id, name }) => ({
+        tag: 'a',
+        attributes: { href: `/users/${encodeURIComponent(id)}` },
+        text: `@${name}`,
+      }),
+    },
+  },
+};
+```
+
+```ts
+editor.execute('mention', { id: 'u1', name: 'Hana' });
+```
+
+Use an inline element for `tag`, since the embed is placed inside a paragraph. `text` is
+also what `renderText()` writes.
+
+## Parse and render with extensions
+
+Pass the same extensions to `parseDocument()`, `renderHTML()` and `renderText()`, or they
+reject formats they do not know. Only `formats` matters there, and it does not need a browser.
+
+```ts
+parseDocument(input, { extensions });
+renderHTML(document, { extensions });
+renderText(document, { extensions });
+```
+
+## Safety
+
+- Values are escaped. Attributes such as `onclick` and `srcdoc`, and `script` and `style`
+  elements, throw an error.
+- `href` and `src` with `javascript:` or similar schemes are left out.
+- Style values that could add other declarations are left out.
+- Everything else is up to `parse`. Accept only the values you know.
+
+The name of a format is saved in documents. Choose it with care: lowercase letters, digits
+and `-`.
+
+## Read pasted HTML
+
+`fromElement` runs for each pasted element that did not come from TT Editor. What it
+returns goes through `parse`.
+
+```ts
+align: {
+  // …
+  fromElement: (element) => element.style.textAlign,
+},
+```
+
+## Toolbar items
+
+```ts
+export const highlight: Extension = {
+  // formats: …
+  toolbar: [
+    {
+      name: 'highlight',
+      label: 'Highlighter',
+      icon: 'M4 21h16M7 14l8-9 4 4-9 8H7z', // path data on a 24×24 grid
+      isActive: (editor) => !!editor.getActiveFormats().highlight,
+      isEnabled: (editor) => editor.canExecute('highlight', null),
+      menu: (editor) =>
+        COLORS.map((color) => ({
+          label: color,
+          isChecked: editor.getActiveFormats().highlight === color,
+          run: () => editor.execute('highlight', color),
+        })),
+    },
+  ],
+};
+```
+
+Use `run(editor, button)` instead of `menu` for a plain button. Items appear at the end of
+the toolbar. The [`toolbar` option](/en/docs/presets-and-toolbar#arrange-the-toolbar) can move
+them by `name`.
+
+## Commands
+
+A command checks whether it can run and returns an execution callback, or `null`.
+`canExecute()` runs only the check, so keep it free of side effects.
+
+```ts
+const signature: Extension = {
+  commands: {
+    signature: (editor, name: string) => {
+      if (!name) return null;
+      return () => {
+        const { index } = editor.getSelection();
+        editor.applyDelta({
+          ops: [
+            ...(index > 0 ? [{ retain: index }] : []),
+            { insert: name, attributes: { italic: true } },
+          ],
+        });
+      };
+    },
+  },
+  shortcuts: {
+    'Mod+Shift+S': (editor) => editor.execute('signature', 'Hana'),
+  },
+};
+```
+
+If a character is being composed, `execute()` commits it first and then runs the command.
+A command with the name of your format replaces the automatic one. `Mod` is ⌘ on Apple
+devices and Ctrl elsewhere.
+
+### Change the document
+
+`applyDelta()` takes a change in Delta form and applies it as one undo step. If the result
+would not be a valid document, it returns `false` and changes nothing.
+
+| Op                               | Meaning                                  |
+| -------------------------------- | ---------------------------------------- |
+| `{ retain: 5 }`                  | Skip five characters                     |
+| `{ retain: 5, attributes: {…} }` | Change their formats. `null` removes one |
+| `{ insert: 'text' }`             | Insert text or an embed                  |
+| `{ delete: 5 }`                  | Delete five characters                   |
+
+Positions are the same as in `getSelection()` and `getContents()`. A newline, an image and
+an embed count as one character each.
+
+## Events and cleanup
+
+`setup` runs when the editor is ready. Subscribe to events there and return a function that
+cleans up. This is the core of an `@` menu:
+
+```ts
+setup(editor) {
+  const popup = createPopup();
+  const unsubscribe = [
+    editor.on('statechange', () => {
+      const { index } = editor.getSelection();
+      const start = Math.max(0, index - 20);
+      const query = findQuery(editor.getContents({ index: start, length: index - start }));
+      popup.show(query, editor.getBounds({ index, length: 0 }));
+    }),
+    editor.on('keydown', (event) => {
+      if (event.key !== 'Enter' || !popup.isOpen) return false;
+      popup.choose();
+      return true; // the editor ignores this key
+    }),
+  ];
+  return () => {
+    unsubscribe.forEach((off) => off());
+    popup.remove();
+  };
+},
+```
+
+`keydown` does not fire during IME composition, and `getContents()` includes the
+composed text once committed. A complete mention extension is in
+[extensions.ts](https://github.com/leehunz/tt-editor/blob/main/examples/cross-edit/src/extensions.ts).
+
+## TypeScript
+
+Declare your commands and attributes once to have them checked everywhere.
+
+```ts
+declare module '@tt-editor/core' {
+  interface CommandPayloads {
+    highlight: [color: 'yellow' | 'blue' | 'pink' | null];
+  }
+  interface CustomAttributes {
+    highlight: 'yellow' | 'blue' | 'pink';
+  }
+}
+```

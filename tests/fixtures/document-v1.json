@@ -1,0 +1,189 @@
+{
+  "document": {
+    "format": "tt-delta",
+    "version": 1,
+    "ops": [
+      {
+        "insert": "회의 기록"
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "header": 2
+        }
+      },
+      {
+        "insert": "다음 회의는 "
+      },
+      {
+        "insert": "금요일",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "이고 "
+      },
+      {
+        "insert": "취소",
+        "attributes": {
+          "italic": true,
+          "strike": true
+        }
+      },
+      {
+        "insert": "될 수 있습니다. "
+      },
+      {
+        "insert": "자료 ",
+        "attributes": {
+          "link": "https://example.com/a?b=1&c=2"
+        }
+      },
+      {
+        "insert": "링크",
+        "attributes": {
+          "bold": true,
+          "link": "https://example.com/a?b=1&c=2"
+        }
+      },
+      {
+        "insert": "\n첫째"
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "list": "ordered"
+        }
+      },
+      {
+        "insert": "하위"
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "list": "bullet",
+          "indent": 1
+        }
+      },
+      {
+        "insert": "둘째 "
+      },
+      {
+        "insert": "code()",
+        "attributes": {
+          "code": true
+        }
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "list": "ordered"
+        }
+      },
+      {
+        "insert": "인용"
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "blockquote": true
+        }
+      },
+      {
+        "insert": "if (a < b) {"
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "code-block": true
+        }
+      },
+      {
+        "insert": "  return \"<b>\";"
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "code-block": true
+        }
+      },
+      {
+        "insert": "밑줄",
+        "attributes": {
+          "underline": true
+        }
+      },
+      {
+        "insert": "명조",
+        "attributes": {
+          "bold": true,
+          "font": "myeongjo"
+        }
+      },
+      {
+        "insert": "\n\n끝\n앞 "
+      },
+      {
+        "insert": {
+          "image": "asset-1"
+        },
+        "attributes": {
+          "alt": "현황",
+          "width": 320
+        }
+      },
+      {
+        "insert": " 뒤\n"
+      },
+      {
+        "insert": "가",
+        "attributes": {
+          "bold": true
+        }
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "table": {
+            "id": "t",
+            "row": "r1"
+          }
+        }
+      },
+      {
+        "insert": "나"
+      },
+      {
+        "insert": "\n",
+        "attributes": {
+          "table": {
+            "id": "t",
+            "row": "r1"
+          }
+        }
+      },
+      {
+        "insert": {
+          "image": "asset-2"
+        },
+        "attributes": {
+          "link": "https://a.b"
+        }
+      },
+      {
+        "insert": "\n\n",
+        "attributes": {
+          "table": {
+            "id": "t",
+            "row": "r2"
+          }
+        }
+      },
+      {
+        "insert": "끝\n"
+      }
+    ]
+  },
+  "html": "<h2>회의 기록</h2><p>다음 회의는 <strong>금요일</strong>이고 <em><s>취소</s></em>될 수 있습니다. <a href=\"https://example.com/a?b=1&amp;c=2\" target=\"_blank\" rel=\"noopener noreferrer\">자료 <strong>링크</strong></a></p><ol><li>첫째<ul><li>하위</li></ul></li><li>둘째 <code>code()</code></li></ol><blockquote><p>인용</p></blockquote><pre><code>if (a &lt; b) {\n  return &quot;&lt;b&gt;&quot;;</code></pre><p><u>밑줄</u><strong><span data-tt-font=\"myeongjo\">명조</span></strong></p><p><br></p><p>끝</p><p>앞 <img src=\"/files/asset-1\" alt=\"현황\" width=\"320\" data-asset-id=\"asset-1\"> 뒤</p><table><tbody><tr><td><strong>가</strong></td><td>나</td></tr><tr><td><a href=\"https://a.b\" target=\"_blank\" rel=\"noopener noreferrer\"><img src=\"/files/asset-2\" alt=\"\" data-asset-id=\"asset-2\"></a></td><td><br></td></tr></tbody></table><p>끝</p>"
+}

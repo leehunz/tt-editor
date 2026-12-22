@@ -1,0 +1,29 @@
+# 의존성과 빌드 결과
+node_modules/
+dist/
+*.tsbuildinfo
+*.tgz
+.vite/
+.next/
+.nuxt/
+.output/
+next-env.d.ts
+# `next dev`가 실행할 때마다 만든다.
+site/AGENTS.md
+
+# 테스트 결과
+test-results/
+playwright-report/
+
+# 기기마다 다른 설정과 비밀 값
+.env
+.env.*
+!.env.example
+.vercel/
+*.log
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# 공개하지 않는 기록
+.private/

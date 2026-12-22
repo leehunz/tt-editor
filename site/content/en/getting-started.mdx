@@ -1,0 +1,108 @@
+# Getting started
+
+TT Editor is a rich text editor you embed in your web app. It comes with a
+toolbar, dialogs, tables, image uploads and a layout for chat, and it saves posts as a
+JSON document that any framework can open again.
+
+> TT Editor is at version 0.x. APIs may still change between minor versions.
+
+## Install
+
+Choose the package for your framework. Each one includes the core.
+
+```sh
+npm install @tt-editor/react   # React 18 or later
+npm install @tt-editor/vue     # Vue 3.3 or later
+npm install @tt-editor/core    # no framework
+```
+
+The packages are ES modules for bundlers such as Vite, Next.js and Nuxt. They can be
+imported on a server; the editor itself is created only in the browser.
+
+## React
+
+```tsx
+import type { TTEditor as Editor } from '@tt-editor/core';
+import '@tt-editor/core/style.css';
+import { TTEditor } from '@tt-editor/react';
+import { useRef } from 'react';
+
+export function PostForm({ post }) {
+  const editor = useRef<Editor>(null);
+  return (
+    <>
+      <TTEditor
+        ref={editor}
+        preset="board"
+        locale="en"
+        initialDocument={post.body}
+        ariaLabel="Post"
+      />
+      <button onClick={() => save(editor.current!.getDocument())}>Save</button>
+    </>
+  );
+}
+```
+
+`ref` gives you the [editor object](/en/docs/api#editor). In the Next.js App Router, render
+the component from a client component (`'use client'`).
+
+## Vue
+
+```vue
+<script setup lang="ts">
+import '@tt-editor/core/style.css';
+import { TTEditor } from '@tt-editor/vue';
+import { shallowRef } from 'vue';
+
+defineProps(['post']);
+const field = shallowRef<InstanceType<typeof TTEditor>>();
+const onSave = () => save(field.value!.editor!.getDocument());
+</script>
+
+<template>
+  <TTEditor
+    ref="field"
+    preset="board"
+    locale="en"
+    :initial-document="post.body"
+    aria-label="Post"
+  />
+  <button @click="onSave">Save</button>
+</template>
+```
+
+`v-model` also works. It reads the whole document on every change, so for long posts
+listen to `@change` and call `getDocument()` when you save.
+
+## Without a framework
+
+```ts
+import { createEditor } from '@tt-editor/core';
+import '@tt-editor/core/style.css';
+
+const editor = createEditor(document.querySelector('#editor')!, {
+  preset: 'board',
+  locale: 'en',
+  document: post.body,
+  ariaLabel: 'Post',
+});
+
+editor.getDocument(); // when saving
+editor.destroy(); // when leaving the page
+```
+
+## Things to know first
+
+- **The initial document is read once.** To open another post, change the component's
+  `key`, or call [`setDocument()`](/en/docs/saving-and-rendering#replace-the-document).
+- **An invalid document never falls back to an empty editor.** Saving an empty fallback
+  would overwrite the original. Handle the error with `onError` (React), `@error` (Vue) or by
+  catching `DocumentError`.
+- **Interface text is Korean by default.** Set `locale="en"` for English.
+
+## Next
+
+- [Saving and rendering](/en/docs/saving-and-rendering): validate posts on the server and render them.
+- [Presets and toolbar](/en/docs/presets-and-toolbar): choose between a post form and a chat box.
+- [Images](/en/docs/images): connect your storage.

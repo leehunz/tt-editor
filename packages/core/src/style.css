@@ -1,0 +1,772 @@
+/*
+ * 모든 규칙은 .tt-editor 아래로 제한한다. 전역 초기화와 웹폰트는 쓰지 않으며
+ * 글꼴과 글자색은 호스트를 상속한다.
+ *
+ * --tt-*는 호스트가 정하는 값이다. 여기서 선언하면 호스트가 :root에 정한 값을 덮으므로
+ * 쓰는 곳에서 기본값만 준다. 여러 곳에서 쓰는 값은 --_tt-*로 한 번 받아 둔다.
+ */
+.tt-editor {
+  --_tt-surface: var(--tt-surface, Canvas);
+  --_tt-text: var(--tt-text, CanvasText);
+  --_tt-border: var(--tt-border, rgb(127 127 127 / 35%));
+  /* 호스트의 글자색에서 옅은 바탕을 만들어 밝은 화면과 어두운 화면에 함께 쓴다. */
+  --_tt-fill: color-mix(in srgb, currentcolor 6%, transparent);
+  --_tt-hover: color-mix(in srgb, currentcolor 11%, transparent);
+  --_tt-accent: var(--tt-accent, #1d4ed8);
+  --_tt-link: var(--tt-link-color, #1d4ed8);
+  /* 어두운 화면에서도 읽히도록 글자색을 섞는다. */
+  --_tt-error: var(
+    --tt-error-color,
+    color-mix(in srgb, #dc2626 75%, CanvasText)
+  );
+  position: relative;
+}
+
+/* 파란색 하나로는 밝은 바탕과 어두운 바탕에서 모두 읽히게 할 수 없다. */
+@supports (color: light-dark(red, red)) {
+  .tt-editor {
+    --_tt-accent: var(--tt-accent, light-dark(#1d4ed8, #8ab4ff));
+    --_tt-link: var(--tt-link-color, light-dark(#1d4ed8, #8ab4ff));
+  }
+}
+
+.tt-editor .tt-body {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.tt-editor .ql-editor {
+  box-sizing: border-box;
+  min-height: var(--tt-min-height, 8em);
+  padding: var(--tt-padding, 16px);
+  outline-offset: -2px;
+  overflow-wrap: break-word;
+  tab-size: 4;
+  white-space: pre-wrap;
+}
+
+/*
+ * 커서가 본문에 있으면 본문 안쪽이 아니라 편집기 전체의 테두리로 알린다. 커서가 함께
+ * 보이므로 호스트의 1px 테두리에 겹쳐 색만 바꾼다.
+ */
+@supports selector(:has(a)) {
+  .tt-editor .ql-editor {
+    outline: none;
+  }
+
+  .tt-editor:has(.ql-editor:focus) {
+    outline: 1px solid var(--_tt-accent);
+    outline-offset: -1px;
+  }
+}
+
+.tt-editor .ql-editor > * {
+  cursor: text;
+}
+
+.tt-editor .ql-editor :is(p, h1, h2, h3, ol, blockquote) {
+  margin: 0;
+}
+
+/* 채팅은 짧은 글이 이어지므로 게시판에서만 단락 사이를 띄운다. */
+.tt-editor[data-preset='board'] .ql-editor > * + * {
+  margin-top: var(--tt-paragraph-gap, 0.5em);
+}
+
+.tt-editor[data-preset='board'] .ql-editor > * + :is(h1, h2, h3) {
+  margin-top: 1em;
+}
+
+.tt-editor .ql-editor :is(h1, h2, h3) {
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tt-editor .ql-editor h1 {
+  font-size: 1.75em;
+}
+
+.tt-editor .ql-editor h2 {
+  font-size: 1.4em;
+}
+
+.tt-editor .ql-editor h3 {
+  font-size: 1.15em;
+}
+
+.tt-editor .ql-editor a {
+  color: var(--_tt-link);
+}
+
+.tt-editor .ql-editor blockquote {
+  border-inline-start: 3px solid var(--tt-quote-border, rgb(127 127 127 / 45%));
+  padding-block: 0.15em;
+  padding-inline-start: 1em;
+}
+
+/* 인용은 줄마다 요소가 하나씩이므로 붙여서 선이 이어지게 한다. */
+.tt-editor[data-preset] .ql-editor > blockquote + blockquote {
+  margin-top: 0;
+}
+
+.tt-editor .ql-editor code,
+.tt-editor .ql-code-block-container {
+  background: var(--tt-code-background, rgb(127 127 127 / 14%));
+  border-radius: 4px;
+  /* Windows의 monospace는 한글을 비트맵 글꼴로 그리므로 그 앞에 다른 글꼴을 둔다. */
+  font-family: ui-monospace, Consolas, Menlo, 'Malgun Gothic', monospace;
+  font-size: 0.9em;
+}
+
+.tt-editor .ql-editor code {
+  padding: 0.1em 0.3em;
+}
+
+.tt-editor .ql-code-block-container {
+  border-radius: 6px;
+  padding: 0.75em 1em;
+}
+
+.tt-editor .ql-editor.ql-blank::before {
+  color: var(
+    --tt-placeholder-color,
+    color-mix(in srgb, currentcolor 62%, transparent)
+  );
+  content: attr(data-placeholder);
+  pointer-events: none;
+  position: absolute;
+}
+
+/*
+ * Firefox는 열지 못한 이미지를 대체 텍스트 글자로 그려서 커서가 그 안에 들어간다.
+ * 상자로 그리게 하면 다른 브라우저처럼 이미지 앞뒤에만 놓인다.
+ */
+.tt-editor .ql-editor img {
+  -moz-force-broken-image-icon: 1;
+  height: auto;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+/* 주소를 받지 못한 이미지도 자리가 보여야 지우거나 고칠 수 있다. */
+.tt-editor .ql-editor img:not([src]) {
+  min-height: 1.5em;
+  min-width: 3em;
+  outline: 1px dashed var(--_tt-border);
+}
+
+.tt-editor .ql-editor img[data-status='uploading'] {
+  opacity: 0.5;
+}
+
+.tt-editor .ql-editor img[data-status='failed'] {
+  opacity: 0.5;
+  outline: 2px solid var(--_tt-error);
+}
+
+.tt-editor .ql-editor table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.tt-editor .ql-editor td {
+  border: 1px solid var(--tt-table-border, rgb(127 127 127 / 45%));
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+/*
+ * 목록 표시는 CSS로만 그린다. 표시용 요소를 본문에 넣으면 캐럿이 그 앞에 놓여
+ * 입력이 사라지는 브라우저가 있다(docs/engine.md).
+ */
+.tt-editor .ql-editor ol {
+  counter-reset: tt-0 tt-1 tt-2 tt-3 tt-4 tt-5 tt-6 tt-7 tt-8;
+  padding: 0;
+}
+
+.tt-editor .ql-editor li {
+  --tt-level: 0;
+  list-style: none;
+  padding-inline-start: calc(1.75em * (var(--tt-level) + 1));
+  position: relative;
+}
+
+.tt-editor .ql-editor li::before {
+  box-sizing: border-box;
+  inset-inline-start: calc(1.75em * var(--tt-level));
+  padding-inline-end: 0.4em;
+  position: absolute;
+  text-align: end;
+  width: 1.75em;
+}
+
+.tt-editor .ql-editor li[data-list='bullet']::before {
+  content: '•';
+}
+
+.tt-editor .ql-editor li:not([class*='ql-indent-']) {
+  counter-increment: tt-0;
+  counter-set: tt-1 0 tt-2 0 tt-3 0 tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li[data-list='ordered']::before {
+  content: counter(tt-0) '.';
+}
+.tt-editor .ql-editor li.ql-indent-1 {
+  --tt-level: 1;
+  counter-increment: tt-1;
+  counter-set: tt-2 0 tt-3 0 tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-1[data-list='ordered']::before {
+  content: counter(tt-1, lower-alpha) '.';
+}
+.tt-editor .ql-editor li.ql-indent-2 {
+  --tt-level: 2;
+  counter-increment: tt-2;
+  counter-set: tt-3 0 tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-2[data-list='ordered']::before {
+  content: counter(tt-2, lower-roman) '.';
+}
+.tt-editor .ql-editor li.ql-indent-3 {
+  --tt-level: 3;
+  counter-increment: tt-3;
+  counter-set: tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-3[data-list='ordered']::before {
+  content: counter(tt-3) '.';
+}
+.tt-editor .ql-editor li.ql-indent-4 {
+  --tt-level: 4;
+  counter-increment: tt-4;
+  counter-set: tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-4[data-list='ordered']::before {
+  content: counter(tt-4, lower-alpha) '.';
+}
+.tt-editor .ql-editor li.ql-indent-5 {
+  --tt-level: 5;
+  counter-increment: tt-5;
+  counter-set: tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-5[data-list='ordered']::before {
+  content: counter(tt-5, lower-roman) '.';
+}
+.tt-editor .ql-editor li.ql-indent-6 {
+  --tt-level: 6;
+  counter-increment: tt-6;
+  counter-set: tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-6[data-list='ordered']::before {
+  content: counter(tt-6) '.';
+}
+.tt-editor .ql-editor li.ql-indent-7 {
+  --tt-level: 7;
+  counter-increment: tt-7;
+  counter-set: tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-7[data-list='ordered']::before {
+  content: counter(tt-7, lower-alpha) '.';
+}
+.tt-editor .ql-editor li.ql-indent-8 {
+  --tt-level: 8;
+  counter-increment: tt-8;
+}
+.tt-editor .ql-editor li.ql-indent-8[data-list='ordered']::before {
+  content: counter(tt-8, lower-roman) '.';
+}
+
+/* 글머리 줄 다음의 번호는 저장한 글의 HTML처럼 1부터 다시 센다. */
+.tt-editor .ql-editor li:not([class*='ql-indent-'])[data-list='bullet'] {
+  counter-set: tt-0 0 tt-1 0 tt-2 0 tt-3 0 tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-1[data-list='bullet'] {
+  counter-set: tt-1 0 tt-2 0 tt-3 0 tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-2[data-list='bullet'] {
+  counter-set: tt-2 0 tt-3 0 tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-3[data-list='bullet'] {
+  counter-set: tt-3 0 tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-4[data-list='bullet'] {
+  counter-set: tt-4 0 tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-5[data-list='bullet'] {
+  counter-set: tt-5 0 tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-6[data-list='bullet'] {
+  counter-set: tt-6 0 tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-7[data-list='bullet'] {
+  counter-set: tt-7 0 tt-8 0;
+}
+.tt-editor .ql-editor li.ql-indent-8[data-list='bullet'] {
+  counter-set: tt-8 0;
+}
+
+/* 도구 모음 */
+.tt-editor .tt-toolbar {
+  background: var(--_tt-surface);
+  border-bottom: 1px solid var(--_tt-border);
+  border-start-end-radius: inherit;
+  border-start-start-radius: inherit;
+  color: var(--_tt-text);
+  container-type: inline-size;
+  padding: 4px;
+}
+
+/* 긴 글을 쓸 때도 도구 모음이 보이게 한다. 고정 헤더가 있으면 --tt-toolbar-top으로 내린다. */
+.tt-editor[data-preset='board'] > .tt-toolbar {
+  position: sticky;
+  top: var(--tt-toolbar-top, 0);
+  z-index: 1;
+}
+
+.tt-editor .tt-toolbar[hidden],
+.tt-editor :is(.tt-toolbar, .tt-uploads) [hidden],
+.tt-editor .tt-uploads[hidden],
+.tt-editor.tt-read-only :is(.tt-toolbar, .tt-composer > .tt-button) {
+  display: none;
+}
+
+.tt-editor .tt-toolbar-row {
+  align-items: center;
+  display: flex;
+}
+
+.tt-editor .tt-toolbar-more {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+}
+
+.tt-editor .tt-group {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.tt-editor .tt-group + .tt-group::before {
+  border-inline-start: 1px solid var(--_tt-border);
+  content: '';
+  height: 18px;
+  margin-inline: 3px 2px;
+}
+
+/* 줄이 바뀌면 구분선이 줄 맨 앞에 남으므로 간격으로만 나눈다. */
+.tt-editor .tt-toolbar-more .tt-group::before {
+  display: none;
+}
+
+.tt-editor .tt-button {
+  align-items: center;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font: inherit;
+  height: 32px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  width: 30px;
+}
+
+.tt-editor .tt-select {
+  gap: 2px;
+  justify-content: space-between;
+  padding-inline: 10px 4px;
+  /* 고른 값의 길이에 따라 다른 버튼이 움직이지 않게 한다. */
+  width: 100px;
+}
+
+/* 자리가 넉넉하면 긴 글꼴 이름도 보이게 한다. */
+@container (min-width: 800px) {
+  .tt-editor .tt-select {
+    width: 132px;
+  }
+}
+
+.tt-editor .tt-select-value {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tt-editor .tt-select .tt-icon {
+  flex: none;
+}
+
+.tt-editor .tt-more {
+  margin-inline-start: auto;
+}
+
+.tt-editor .tt-button:is(:hover, [aria-expanded='true']) {
+  background: var(--_tt-hover);
+}
+
+.tt-editor .tt-button:focus-visible {
+  outline: 2px solid var(--_tt-accent);
+  outline-offset: -1px;
+}
+
+.tt-editor .tt-button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--_tt-accent) 14%, transparent);
+  color: var(--_tt-accent);
+}
+
+/* 색을 구별하지 못해도 알 수 있게 켜짐은 막대, 일부만 켜짐은 점선으로 나타낸다. */
+.tt-editor .tt-button:is([aria-pressed='true'], [aria-pressed='mixed'])::after {
+  border-bottom: 2px solid var(--_tt-accent);
+  bottom: 2px;
+  content: '';
+  position: absolute;
+  width: 14px;
+}
+
+.tt-editor .tt-button[aria-pressed='mixed']::after {
+  border-bottom-style: dotted;
+}
+
+.tt-editor .tt-button[aria-disabled='true'] {
+  background: none;
+  cursor: default;
+  opacity: 0.4;
+}
+
+.tt-editor .tt-icon {
+  fill: none;
+  height: 18px;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+  width: 18px;
+}
+
+.tt-editor .tt-icon-bold {
+  stroke-width: 2.75;
+}
+
+/* 점은 다른 아이콘과 같은 굵기로 그리면 잘 보이지 않는다. */
+.tt-editor .tt-icon-more {
+  stroke-width: 3.5;
+}
+
+/* 채팅 */
+.tt-editor .tt-composer {
+  align-items: flex-end;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+}
+
+.tt-editor .tt-composer .ql-editor {
+  max-height: var(--tt-chat-max-height, 10em);
+  min-height: 32px;
+  overflow-y: auto;
+  padding: 4px 8px;
+}
+
+/* 글자가 흰색이라 어두운 화면에서도 짙은 색을 쓴다. */
+.tt-editor :is(.tt-send:not([aria-disabled='true']), .tt-primary) {
+  background: var(--tt-accent, #1d4ed8);
+  border-color: transparent;
+  color: var(--tt-accent-text, #fff);
+}
+
+.tt-editor .tt-send:focus-visible {
+  outline-offset: 1px;
+}
+
+/* 올리는 중이거나 실패한 이미지 */
+.tt-editor .tt-uploads {
+  border-top: 1px solid var(--_tt-border);
+  color: var(--_tt-text);
+  font-size: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 6px 16px;
+}
+
+.tt-editor .tt-uploads li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 3px 0;
+}
+
+.tt-editor .tt-upload-name {
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tt-editor .tt-uploads .tt-upload-status {
+  /* 좁은 화면에서 실패 원인이 찌그러지지 않고 다음 줄로 내려간다. */
+  flex: 1 1 10em;
+  font-size: inherit;
+  margin: 0;
+}
+
+.tt-editor .tt-uploads li[data-status='uploading']::before {
+  animation: tt-spin 0.9s linear infinite;
+  border: 2px solid var(--_tt-border);
+  border-radius: 50%;
+  border-top-color: var(--_tt-accent);
+  content: '';
+  height: 10px;
+  width: 10px;
+}
+
+@keyframes tt-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-editor .tt-uploads li::before {
+    animation: none;
+  }
+}
+
+/* 문단 종류, 글꼴, 표 메뉴 */
+.tt-editor .tt-menu {
+  background: var(--_tt-surface);
+  border: 1px solid var(--_tt-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 16%);
+  box-sizing: border-box;
+  color: var(--_tt-text);
+  margin: 0;
+  max-height: min(24em, 100vh - 16px);
+  min-width: 11em;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.tt-editor .tt-menu:popover-open {
+  display: grid;
+  inset: auto;
+  position: fixed;
+}
+
+.tt-editor .tt-menu button {
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  padding: 6px 12px;
+  text-align: start;
+}
+
+.tt-editor .tt-menu .tt-menu-group {
+  margin-top: 9px;
+  position: relative;
+}
+
+.tt-editor .tt-menu .tt-menu-group::after {
+  border-top: 1px solid var(--_tt-border);
+  content: '';
+  inset: -5px 4px auto;
+  position: absolute;
+}
+
+.tt-editor .tt-menu-section {
+  border-top: 1px solid var(--_tt-border);
+  display: grid;
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.tt-editor .tt-menu-title {
+  color: color-mix(in srgb, currentcolor 65%, transparent);
+  font-size: 12px;
+  padding: 4px 12px 2px;
+}
+
+.tt-editor .tt-menu button[role='menuitemradio'] {
+  padding-inline-start: 32px;
+  position: relative;
+}
+
+/* 글자로 된 표시는 스크린 리더가 항목 이름과 함께 읽으므로 도형으로 그린다. */
+.tt-editor .tt-menu button[aria-checked='true']::before {
+  border: solid var(--_tt-accent);
+  border-width: 0 2px 2px 0;
+  content: '';
+  height: 9px;
+  inset-inline-start: 13px;
+  position: absolute;
+  top: calc(50% - 7px);
+  transform: rotate(45deg);
+  width: 4px;
+}
+
+.tt-editor .tt-menu button:is(:hover, :focus) {
+  background: var(--_tt-hover);
+}
+
+.tt-editor .tt-menu button:focus-visible {
+  outline: 2px solid var(--_tt-accent);
+  outline-offset: -2px;
+}
+
+/* 대화상자 */
+.tt-editor .tt-dialog {
+  background: var(--_tt-surface);
+  border: 1px solid var(--_tt-border);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+  box-sizing: border-box;
+  color: var(--_tt-text);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: calc(100vw - 32px);
+  padding: 18px;
+  width: 320px;
+}
+
+.tt-editor .tt-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.tt-editor .tt-dialog-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+
+.tt-editor .tt-field {
+  flex: 1;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+
+.tt-editor .tt-field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.tt-editor .tt-dialog label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.tt-editor .tt-dialog input {
+  background: none;
+  border: 1px solid var(--tt-border, rgb(127 127 127 / 80%));
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  margin: 0;
+  padding: 4px 8px;
+  width: 100%;
+}
+
+/* 16px보다 작으면 iOS가 입력할 때 화면을 확대한다. */
+@media (pointer: coarse) {
+  .tt-editor .tt-dialog input {
+    font-size: 16px;
+  }
+}
+
+.tt-editor .tt-dialog input[aria-invalid='true'] {
+  border-color: var(--_tt-error);
+}
+
+.tt-editor .tt-error {
+  color: var(--_tt-error);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.tt-editor .tt-error:empty {
+  display: none;
+}
+
+.tt-editor .tt-dialog p:not(.tt-error) {
+  margin: 0 0 12px;
+}
+
+.tt-editor .tt-size-picker {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  margin: 0 -1px 12px;
+}
+
+.tt-editor .tt-size-picker span {
+  aspect-ratio: 1.3;
+  /* 칸 사이의 틈에서도 눌리도록 틈을 칸 안쪽에 둔다. */
+  background: var(--_tt-fill) content-box;
+  border: 1px solid transparent;
+  outline: 1px solid var(--_tt-border);
+  outline-offset: -2px;
+  padding: 1px;
+}
+
+.tt-editor .tt-size-picker .tt-picked {
+  background-color: color-mix(in srgb, var(--_tt-accent) 20%, transparent);
+  outline-color: var(--_tt-accent);
+}
+
+.tt-editor .tt-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.tt-editor :is(.tt-dialog-actions, .tt-uploads) button {
+  border: 1px solid var(--_tt-border);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 12px;
+}
+
+.tt-editor :is(.tt-dialog-actions, .tt-uploads) button:not(.tt-primary) {
+  background: none;
+  color: inherit;
+}
+
+.tt-editor :is(.tt-dialog-actions, .tt-uploads) button:not(.tt-primary):hover {
+  background: var(--_tt-hover);
+}
+
+.tt-editor .tt-uploads button {
+  padding: 2px 10px;
+}
+
+.tt-editor :is(.tt-dialog, .tt-uploads) :is(input, button):focus-visible {
+  outline: 2px solid var(--_tt-accent);
+  outline-offset: 1px;
+}
+
+.tt-editor .tt-dialog input:focus-visible {
+  outline-offset: -1px;
+  outline-width: 1px;
+}

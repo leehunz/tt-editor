@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200" width="700" height="200">
+  <rect width="700" height="200" rx="12" fill="#eff3ff"/>
+  <g fill="#fff" stroke="#ea8080" stroke-width="2">
+    <rect x="50" y="50" width="100" height="100"/>
+    <rect x="216" y="50" width="100" height="100"/>
+    <rect x="382" y="50" width="100" height="100"/>
+    <rect x="548" y="50" width="100" height="100" stroke="#005dfd" stroke-width="4"/>
+  </g>
+  <g fill="none" stroke="#005dfd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M172 100h22M186 92l8 8-8 8M338 100h22M352 92l8 8-8 8M504 100h22M518 92l8 8-8 8"/>
+  </g>
+  <!-- ㅎ, 하, 한, 글. 글꼴에 기대지 않게 획으로 그린다. -->
+  <g fill="none" stroke="#171b26" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M91 70h18M78 84h44"/><circle cx="100" cy="112" r="16"/>
+    <path d="M247 72h14M236 85h36"/><circle cx="254" cy="110" r="13"/><path d="M291 68v64M291 98h13"/>
+    <path d="M414 64h12M404 75h32"/><circle cx="420" cy="93" r="9"/><path d="M455 62v46M455 84h12M412 118v18h48"/>
+    <path d="M573 64h50v14M562 94h74M574 108h48v12h-48v14h50"/>
+  </g>
+</svg>

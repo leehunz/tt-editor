@@ -1,0 +1,130 @@
+<section className="feature">
+<div>
+
+## 페이지에 바로 넣기
+
+컴포넌트 하나에 도구 모음, 대화 상자, 표, 이미지 업로드가 들어 있습니다. React와 Vue
+컴포넌트는 옵션이 같고, 프레임워크가 없으면 `createEditor()`를 씁니다.
+
+[설치 방법 보기](/ko/docs/getting-started)
+
+</div>
+<div>
+
+```tsx title="React"
+import '@tt-editor/core/style.css';
+import { TTEditor } from '@tt-editor/react';
+
+<TTEditor ref={editor} preset="board" initialDocument={post.body} />;
+```
+
+```vue title="Vue"
+<TTEditor ref="editor" preset="board" :initial-document="post.body" />
+```
+
+</div>
+</section>
+
+<section className="feature">
+<div>
+
+## HTML 대신 문서로 저장하기
+
+글은 버전이 있는 JSON으로 저장합니다. 서버는 저장하기 전에 문서를 검증하고, 브라우저
+없이 HTML로 렌더링합니다. 사용자가 입력한 내용이 그대로 HTML 태그로 해석되지 않습니다.
+
+[문서 형식 보기](/ko/docs/document-format)
+
+</div>
+<div>
+
+```ts title="서버"
+import { parseDocument } from '@tt-editor/core/model';
+import { renderHTML } from '@tt-editor/core/render';
+
+const result = parseDocument(await request.json());
+if (!result.ok) return badRequest(result.issues);
+
+const html = renderHTML(result.document);
+```
+
+</div>
+</section>
+
+<section className="feature">
+<div>
+
+## 필요한 서식 직접 추가하기
+
+서식을 한 번 정의하면 편집 화면, HTML 렌더링, 복사와 붙여넣기, 문서 검증에 모두
+적용됩니다. 확장으로 명령, 도구, 단축키도 추가할 수 있습니다. 위 데모의 형광펜이 그렇게
+만든 것입니다.
+
+[확장 만들기](/ko/docs/extensions)
+
+</div>
+<div>
+
+```ts title="highlight.ts"
+export const highlight: Extension = {
+  formats: {
+    highlight: {
+      type: 'inline',
+      tag: 'mark',
+      parse: (value) => (value === 'yellow' ? value : null),
+      attributes: (color) => ({ class: `highlight-${color}` }),
+    },
+  },
+  shortcuts: {
+    'Mod+Shift+H': (editor) => editor.execute('highlight', 'yellow'),
+  },
+};
+```
+
+</div>
+</section>
+
+<section className="facts">
+
+## 그 외 기능들
+
+<dl>
+  <div>
+    <dt>Word, Excel, Google Sheets에서 붙여넣기</dt>
+    <dd>
+      제목, 목록, 표가 구조 그대로 들어옵니다. 병합된 셀이 있으면 풀기 전에 먼저
+      묻습니다.
+    </dd>
+  </div>
+  <div>
+    <dt>이미지는 내 저장소에</dt>
+    <dd>
+      파일을 업로드하고 ID를 반환하면 됩니다. 만료되는 URL이 문서에 남지
+      않습니다.
+    </dd>
+  </div>
+  <div>
+    <dt>키보드와 스크린 리더</dt>
+    <dd>
+      마우스 없이 모든 도구를 쓸 수 있고, Tab을 눌렀을 때 포커스가 본문에 갇히지
+      않습니다.
+    </dd>
+  </div>
+  <div>
+    <dt>안전한 저장</dt>
+    <dd>쓰는 사이에 글이 바뀌었으면 초안을 지우지 않고 충돌을 알립니다.</dd>
+  </div>
+  <div>
+    <dt>내 서비스에 맞는 스타일</dt>
+    <dd>
+      색상과 간격을 CSS 변수로 바꿀 수 있습니다. 라이트 모드와 다크 모드는
+      페이지 설정을 따릅니다.
+    </dd>
+  </div>
+  <div>
+    <dt>한국어와 영어</dt>
+    <dd>두 언어가 들어 있고, 문구를 하나씩 바꿀 수도 있습니다.</dd>
+  </div>
+</dl>
+
+</section>

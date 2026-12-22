@@ -1,0 +1,88 @@
+# 프리셋과 도구 모음
+
+## 프리셋
+
+| `preset` | 도구 모음                                 | Enter     | 서식                                                |
+| -------- | ----------------------------------------- | --------- | --------------------------------------------------- |
+| `board`  | 긴 글을 스크롤해도 상단에 고정            | 새 단락   | 전체                                                |
+| `chat`   | 버튼을 누르면 열림. 전송 버튼이 함께 있음 | 전송 요청 | 굵게, 기울임, 밑줄, 취소선, 인라인 코드, 링크, 목록 |
+| 생략     | 없음. `execute()`로 직접 구성             | 새 단락   | 전체                                                |
+
+`formats`로 쓸 수 있는 기본 서식을 정합니다. 빠진 서식은 버튼이 생기지 않고, 붙여넣은
+글에서도 지워집니다.
+
+```tsx
+<TTEditor preset="chat" formats={['bold', 'link', 'image']} />
+```
+
+목록에 없는 서식을 쓴 문서는 그 에디터에서 열 수 없습니다.
+
+## 채팅
+
+```tsx
+<TTEditor
+  preset="chat"
+  ariaLabel="메시지 입력"
+  onSubmit={async (event, editor) => {
+    if (event.isEmpty) return;
+    await sendMessage(event.document);
+    editor.setDocument(createEmptyDocument(), {
+      expectedRevision: event.revision,
+    });
+  }}
+/>
+```
+
+- Enter는 전송을 요청하고 Shift+Enter는 줄을 바꿉니다. 조합 중인 글자를 확정하는 Enter로는
+  전송하지 않습니다.
+- `onSubmit`이 반환한 Promise가 완료될 때까지 다음 전송 요청을 받지 않습니다.
+- 에디터 내용은 자동으로 비워지지 않으므로 전송에 실패해도 작성한 글이 유지됩니다. 성공한 뒤에 직접
+  비우세요. `expectedRevision`을 넘기면 그사이 이어 쓴 글은 지우지 않습니다.
+- 붙여넣거나 끌어다 놓은 파일은 `onFiles`(Vue는 `@files`)로 옵니다. 첨부 영역에서 처리하세요.
+
+## 도구 모음 배치
+
+`toolbar`에 도구 그룹을 순서대로 지정합니다. 공간이 부족하면 뒤쪽 그룹부터 더보기 메뉴로 옮겨지며, 첫 번째 그룹은
+항상 유지됩니다.
+
+```ts
+const toolbar = [
+  ['bold', 'italic', 'link'],
+  ['bullet', 'ordered'],
+  ['undo', 'redo'],
+];
+```
+
+기본 도구의 이름은 `undo` `redo` `block` `font` `bold` `italic` `underline` `strike` `code`
+`clearFormat` `link` `image` `table` `bullet` `ordered` `outdent` `indent`입니다.
+[확장](/ko/docs/extensions#도구-모음)이 더한 도구는 확장이 정한 이름으로 적습니다.
+
+## 도구 모음 직접 만들기
+
+프리셋 없이 에디터를 만들고 명령을 실행합니다. 버튼 상태를 갱신할 때는 `statechange` 이벤트를 구독합니다.
+
+```ts
+const editor = createEditor(element);
+bold.onclick = () => editor.execute('bold');
+
+editor.on('statechange', () => {
+  bold.disabled = !editor.canExecute('bold');
+  bold.ariaPressed = String(editor.getActiveFormats().bold === true);
+});
+```
+
+버튼이 포커스를 가져가지 않도록 `bold.onmousedown = (event) => event.preventDefault()`도 함께
+둡니다.
+
+## 키보드
+
+Mac에서는 Ctrl 대신 ⌘를 씁니다.
+
+| 키                                        | 동작                                                            |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| Ctrl+B, Ctrl+I, Ctrl+U                    | 굵게, 기울임, 밑줄                                              |
+| Ctrl+K                                    | 링크                                                            |
+| Ctrl+Z, Ctrl+Shift+Z (Windows는 Ctrl+Y도) | 실행 취소, 다시 실행                                            |
+| Alt+F10                                   | 도구 모음으로 이동. 방향키로 선택하고 Esc로 돌아옴              |
+| 표에서 Tab, Shift+Tab, Enter              | 다음 셀, 이전 셀, 아래 셀로 이동. 마지막 셀의 Tab은 행을 추가함 |
+| Esc 다음 Tab                              | 목록, 표, 코드 블록에서 에디터 밖으로 포커스 이동               |

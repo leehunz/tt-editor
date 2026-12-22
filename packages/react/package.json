@@ -1,0 +1,40 @@
+{
+  "name": "@tt-editor/react",
+  "version": "0.1.0",
+  "description": "React component for TT Editor",
+  "license": "BSD-3-Clause",
+  "author": "Hunjoo Lee",
+  "homepage": "https://github.com/leehunz/tt-editor#readme",
+  "bugs": "https://github.com/leehunz/tt-editor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leehunz/tt-editor.git",
+    "directory": "packages/react"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@tt-editor/core": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "react": "19.3.1"
+  }
+}

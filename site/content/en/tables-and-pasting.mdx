@@ -1,0 +1,34 @@
+# Tables and pasting
+
+## Tables
+
+A table can have up to 100 rows and 20 columns. Each cell holds one paragraph of text and
+images. Headings, lists and merged cells are not available inside a table.
+
+| Key       | Action                                     |
+| --------- | ------------------------------------------ |
+| Tab       | Next cell. In the last cell it adds a row  |
+| Shift+Tab | Previous cell                              |
+| Enter     | Cell below, or out of the table at the end |
+
+Copy a range in Excel or Google Sheets and paste it into a cell. It overwrites cells starting
+from that position, adding rows and columns as needed.
+
+## What pasting keeps
+
+Pasted HTML is read in a separate document that cannot run scripts, and only the formats
+of this editor are kept.
+
+| Source                  | Result                                                      |
+| ----------------------- | ----------------------------------------------------------- |
+| Headings, lists, quotes | Kept. Headings below level 3 become level 3                 |
+| Tables                  | Kept. Merged cells are split, and nested tables become text |
+| Links                   | Kept for `http`, `https`, `mailto`, `tel` and `sms`         |
+| Fonts, sizes and colors | Removed, so that posts look consistent                      |
+| Images in copied text   | Removed. See [Images](/en/docs/images#other-files)          |
+
+When a table would lose merged cells, an editor with a preset asks first. An editor
+without a preset splits them **without asking**.
+
+To keep more, such as text alignment, [write an extension](/en/docs/extensions#read-pasted-html)
+with `fromElement`.

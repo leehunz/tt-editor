@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noUnusedLocals": true
+  },
+  "include": ["src"],
+  "exclude": ["src/engine"],
+  "references": [{ "path": "./src/engine" }]
+}

@@ -1,0 +1,582 @@
+diff -ruN a/core/editor.ts b/core/editor.ts
+--- a/core/editor.ts
++++ b/core/editor.ts
+@@ -1,12 +1,12 @@
+ import { cloneDeep, isEqual, merge } from 'lodash-es';
+-import { LeafBlot, EmbedBlot, Scope, ParentBlot } from 'parchment';
++import { LeafBlot, EmbedBlot, Scope } from 'parchment';
+ import type { Blot } from 'parchment';
+ import Delta, { AttributeMap, Op } from 'quill-delta';
+ import Block, { BlockEmbed, bubbleFormats } from '../blots/block.js';
+ import Break from '../blots/break.js';
+ import CursorBlot from '../blots/cursor.js';
+ import type Scroll from '../blots/scroll.js';
+-import TextBlot, { escapeText } from '../blots/text.js';
++import TextBlot from '../blots/text.js';
+ import { Range } from './selection.js';
+ 
+ const ASCII = /^[ -~]*$/;
+@@ -195,19 +195,6 @@
+     return { ...lineFormats, ...leafFormats };
+   }
+ 
+-  getHTML(index: number, length: number): string {
+-    const [line, lineOffset] = this.scroll.line(index);
+-    if (line) {
+-      const lineLength = line.length();
+-      const isWithinLine = line.length() >= lineOffset + length;
+-      if (isWithinLine && !(lineOffset === 0 && length === lineLength)) {
+-        return convertHTML(line, lineOffset, length, true);
+-      }
+-      return convertHTML(this.scroll, index, length, true);
+-    }
+-    return '';
+-  }
+-
+   getText(index: number, length: number): string {
+     return this.getContents(index, length)
+       .filter((op) => typeof op.insert === 'string')
+@@ -316,99 +303,8 @@
+   }
+ }
+ 
+-interface ListItem {
+-  child: Blot;
+-  offset: number;
+-  length: number;
+-  indent: number;
+-  type: string;
+-}
+-function convertListHTML(
+-  items: ListItem[],
+-  lastIndent: number,
+-  types: string[],
+-): string {
+-  if (items.length === 0) {
+-    const [endTag] = getListType(types.pop());
+-    if (lastIndent <= 0) {
+-      return `</li></${endTag}>`;
+-    }
+-    return `</li></${endTag}>${convertListHTML([], lastIndent - 1, types)}`;
+-  }
+-  const [{ child, offset, length, indent, type }, ...rest] = items;
+-  const [tag, attribute] = getListType(type);
+-  if (indent > lastIndent) {
+-    types.push(type);
+-    if (indent === lastIndent + 1) {
+-      return `<${tag}><li${attribute}>${convertHTML(
+-        child,
+-        offset,
+-        length,
+-      )}${convertListHTML(rest, indent, types)}`;
+-    }
+-    return `<${tag}><li>${convertListHTML(items, lastIndent + 1, types)}`;
+-  }
+-  const previousType = types[types.length - 1];
+-  if (indent === lastIndent && type === previousType) {
+-    return `</li><li${attribute}>${convertHTML(
+-      child,
+-      offset,
+-      length,
+-    )}${convertListHTML(rest, indent, types)}`;
+-  }
+-  const [endTag] = getListType(types.pop());
+-  return `</li></${endTag}>${convertListHTML(items, lastIndent - 1, types)}`;
+-}
+-
+-function convertHTML(
+-  blot: Blot,
+-  index: number,
+-  length: number,
+-  isRoot = false,
+-): string {
+-  if ('html' in blot && typeof blot.html === 'function') {
+-    return blot.html(index, length);
+-  }
+-  if (blot instanceof TextBlot) {
+-    const escapedText = escapeText(blot.value().slice(index, index + length));
+-    return escapedText.replaceAll(' ', '&nbsp;');
+-  }
+-  if (blot instanceof ParentBlot) {
+-    // TODO fix API
+-    if (blot.statics.blotName === 'list-container') {
+-      const items: any[] = [];
+-      blot.children.forEachAt(index, length, (child, offset, childLength) => {
+-        const formats =
+-          'formats' in child && typeof child.formats === 'function'
+-            ? child.formats()
+-            : {};
+-        items.push({
+-          child,
+-          offset,
+-          length: childLength,
+-          indent: formats.indent || 0,
+-          type: formats.list,
+-        });
+-      });
+-      return convertListHTML(items, -1, []);
+-    }
+-    const parts: string[] = [];
+-    blot.children.forEachAt(index, length, (child, offset, childLength) => {
+-      parts.push(convertHTML(child, offset, childLength));
+-    });
+-    if (isRoot || blot.statics.blotName === 'list') {
+-      return parts.join('');
+-    }
+-    const { outerHTML, innerHTML } = blot.domNode as Element;
+-    const [start, end] = outerHTML.split(`>${innerHTML}<`);
+-    // TODO cleanup
+-    if (start === '<table') {
+-      return `<table style="border: 1px solid #000;">${parts.join('')}<${end}`;
+-    }
+-    return `${start}>${parts.join('')}<${end}`;
+-  }
+-  return blot.domNode instanceof Element ? blot.domNode.outerHTML : '';
+-}
++// TT-P04: convertHTML() was removed. HTML is only produced by src/render, which
++// escapes every value (upstream CVE-2025-15056).
+ 
+ function combineFormats(
+   formats: Record<string, unknown>,
+@@ -436,18 +332,6 @@
+   );
+ }
+ 
+-function getListType(type: string | undefined) {
+-  const tag = type === 'ordered' ? 'ol' : 'ul';
+-  switch (type) {
+-    case 'checked':
+-      return [tag, ' data-list="checked"'];
+-    case 'unchecked':
+-      return [tag, ' data-list="unchecked"'];
+-    default:
+-      return [tag, ''];
+-  }
+-}
+-
+ function normalizeDelta(delta: Delta) {
+   return delta.reduce((normalizedDelta, op) => {
+     if (typeof op.insert === 'string') {
+diff -ruN a/core/emitter.ts b/core/emitter.ts
+--- a/core/emitter.ts
++++ b/core/emitter.ts
+@@ -1,20 +1,11 @@
+ import { EventEmitter } from 'eventemitter3';
+-import instances from './instances.js';
+ import logger from './logger.js';
+ 
+ const debug = logger('quill:events');
+-const EVENTS = ['selectionchange', 'mousedown', 'mouseup', 'click'];
+ 
+-EVENTS.forEach((eventName) => {
+-  document.addEventListener(eventName, (...args) => {
+-    Array.from(document.querySelectorAll('.ql-container')).forEach((node) => {
+-      const quill = instances.get(node);
+-      if (quill && quill.emitter) {
+-        quill.emitter.handleDOM(...args);
+-      }
+-    });
+-  });
+-});
++// TT-P01/P02: the document listeners are owned by each emitter instead of being
++// installed once at import time, so the module can be loaded on a server and
++// every listener can be removed in destroy().
+ 
+ class Emitter extends EventEmitter<string> {
+   static events = {
+@@ -40,6 +31,8 @@
+   } as const;
+ 
+   protected domListeners: Record<string, { node: Node; handler: Function }[]>;
++  /** Events are ignored while this element is detached, as upstream does. */
++  container?: HTMLElement;
+ 
+   constructor() {
+     super();
+@@ -53,20 +46,30 @@
+     return super.emit(...args);
+   }
+ 
+-  handleDOM(event: Event, ...args: unknown[]) {
++  handleDOM = (event: Event) => {
++    if (this.container && !this.container.isConnected) return;
+     (this.domListeners[event.type] || []).forEach(({ node, handler }) => {
+       if (event.target === node || node.contains(event.target as Node)) {
+-        handler(event, ...args);
++        handler(event);
+       }
+     });
+-  }
++  };
+ 
+   listenDOM(eventName: string, node: Node, handler: EventListener) {
+     if (!this.domListeners[eventName]) {
+       this.domListeners[eventName] = [];
++      document.addEventListener(eventName, this.handleDOM);
+     }
+     this.domListeners[eventName].push({ node, handler });
+   }
++
++  destroy() {
++    Object.keys(this.domListeners).forEach((eventName) => {
++      document.removeEventListener(eventName, this.handleDOM);
++    });
++    this.domListeners = {};
++    this.removeAllListeners();
++  }
+ }
+ 
+ export type EmitterSource =
+diff -ruN a/core/quill.ts b/core/quill.ts
+--- a/core/quill.ts
++++ b/core/quill.ts
+@@ -89,7 +89,8 @@
+   } satisfies Partial<QuillOptions>;
+   static events = Emitter.events;
+   static sources = Emitter.sources;
+-  static version = typeof QUILL_VERSION === 'undefined' ? 'dev' : QUILL_VERSION;
++  // TT-P06: upstream injects this with a Babel define.
++  static version = '2.0.3';
+ 
+   static imports: Record<string, unknown> = {
+     delta: Delta,
+@@ -209,6 +210,7 @@
+     this.root = this.addContainer('ql-editor');
+     this.root.classList.add('ql-blank');
+     this.emitter = new Emitter();
++    this.emitter.container = this.container;
+     const scrollBlotName = Parchment.ScrollBlot.blotName;
+     const ScrollBlot = this.options.registry.query(scrollBlotName);
+     if (!ScrollBlot || !('blotName' in ScrollBlot)) {
+@@ -228,7 +230,6 @@
+     this.history = this.theme.addModule('history');
+     this.uploader = this.theme.addModule('uploader');
+     this.theme.addModule('input');
+-    this.theme.addModule('uiNode');
+     this.theme.init();
+     this.emitter.on(Emitter.events.EDITOR_CHANGE, (type) => {
+       if (type === Emitter.events.TEXT_CHANGE) {
+@@ -318,6 +319,18 @@
+     );
+   }
+ 
++  /**
++   * TT-P02: releases everything the instance registered outside its own root.
++   * Listeners on `root` go away together with the detached node.
++   */
++  destroy() {
++    this.scroll.observer.disconnect();
++    this.emitter.destroy();
++    instances.delete(this.container);
++    this.root.remove();
++    this.container.classList.remove('ql-container', 'ql-disabled');
++  }
++
+   disable() {
+     this.enable(false);
+   }
+@@ -537,17 +550,6 @@
+     return this.selection.getRange()[0];
+   }
+ 
+-  getSemanticHTML(range: Range): string;
+-  getSemanticHTML(index?: number, length?: number): string;
+-  getSemanticHTML(index: Range | number = 0, length?: number) {
+-    if (typeof index === 'number') {
+-      length = length ?? this.getLength() - index;
+-    }
+-    // @ts-expect-error
+-    [index, length] = overload(index, length);
+-    return this.editor.getHTML(index, length);
+-  }
+-
+   getText(range?: Range): string;
+   getText(index?: number, length?: number): string;
+   getText(index: Range | number = 0, length?: number): string {
+diff -ruN a/core/selection.ts b/core/selection.ts
+--- a/core/selection.ts
++++ b/core/selection.ts
+@@ -324,6 +324,9 @@
+           } else if (node.childNodes.length > 0) {
+             // Container case
+             offset = node.childNodes.length;
++          } else if (node.nodeName === 'BR') {
++            // TT-P09: 빈 줄의 `<br>` 뒤는 다음 줄이 아니라 그 줄이다.
++            offset = 0;
+           } else {
+             // Embed case
+             offset = node.childNodes.length + 1;
+diff -ruN a/core/theme.ts b/core/theme.ts
+--- a/core/theme.ts
++++ b/core/theme.ts
+@@ -2,13 +2,10 @@
+ import type Clipboard from '../modules/clipboard.js';
+ import type History from '../modules/history.js';
+ import type Keyboard from '../modules/keyboard.js';
+-import type { ToolbarProps } from '../modules/toolbar.js';
+ import type Uploader from '../modules/uploader.js';
+ 
+ export interface ThemeOptions {
+-  modules: Record<string, unknown> & {
+-    toolbar?: null | ToolbarProps;
+-  };
++  modules: Record<string, unknown>;
+ }
+ 
+ class Theme {
+diff -ruN a/core.ts b/core.ts
+--- a/core.ts
++++ b/core.ts
+@@ -22,7 +22,6 @@
+ import Uploader from './modules/uploader.js';
+ import Delta, { Op, OpIterator, AttributeMap } from 'quill-delta';
+ import Input from './modules/input.js';
+-import UINode from './modules/uiNode.js';
+ 
+ export { default as Module } from './core/module.js';
+ export { Delta, Op, OpIterator, AttributeMap, Parchment, Range };
+@@ -50,7 +49,6 @@
+   'modules/keyboard': Keyboard,
+   'modules/uploader': Uploader,
+   'modules/input': Input,
+-  'modules/uiNode': UINode,
+ });
+ 
+ export default Quill;
+diff -ruN a/formats/code.ts b/formats/code.ts
+--- a/formats/code.ts
++++ b/formats/code.ts
+@@ -2,7 +2,7 @@
+ import Break from '../blots/break.js';
+ import Cursor from '../blots/cursor.js';
+ import Inline from '../blots/inline.js';
+-import TextBlot, { escapeText } from '../blots/text.js';
++import TextBlot from '../blots/text.js';
+ import Container from '../blots/container.js';
+ import Quill from '../core/quill.js';
+ 
+@@ -12,22 +12,6 @@
+     domNode.setAttribute('spellcheck', 'false');
+     return domNode;
+   }
+-
+-  code(index: number, length: number) {
+-    return (
+-      this.children
+-        // @ts-expect-error
+-        .map((child) => (child.length() <= 1 ? '' : child.domNode.innerText))
+-        .join('\n')
+-        .slice(index, index + length)
+-    );
+-  }
+-
+-  html(index: number, length: number) {
+-    // `\n`s are needed in order to support empty lines at the beginning and the end.
+-    // https://html.spec.whatwg.org/multipage/syntax.html#element-restrictions
+-    return `<pre>\n${escapeText(this.code(index, length))}\n</pre>`;
+-  }
+ }
+ 
+ class CodeBlock extends Block {
+diff -ruN a/formats/list.ts b/formats/list.ts
+--- a/formats/list.ts
++++ b/formats/list.ts
+@@ -1,6 +1,5 @@
+ import Block from '../blots/block.js';
+ import Container from '../blots/container.js';
+-import type Scroll from '../blots/scroll.js';
+ import Quill from '../core/quill.js';
+ 
+ class ListContainer extends Container {}
+@@ -22,24 +21,9 @@
+     Quill.register(ListContainer);
+   }
+ 
+-  constructor(scroll: Scroll, domNode: HTMLElement) {
+-    super(scroll, domNode);
+-    const ui = domNode.ownerDocument.createElement('span');
+-    const listEventHandler = (e: Event) => {
+-      if (!scroll.isEnabled()) return;
+-      const format = this.statics.formats(domNode, scroll);
+-      if (format === 'checked') {
+-        this.format('list', 'unchecked');
+-        e.preventDefault();
+-      } else if (format === 'unchecked') {
+-        this.format('list', 'checked');
+-        e.preventDefault();
+-      }
+-    };
+-    ui.addEventListener('mousedown', listEventHandler);
+-    ui.addEventListener('touchstart', listEventHandler);
+-    this.attachUI(ui);
+-  }
++  // TT-P03: upstream puts a `ql-ui` span in front of the text to draw the marker
++  // and to toggle checklists. Browsers can place the caret before that span, and
++  // Firefox loses what is typed there. Markers are drawn with CSS instead.
+ 
+   format(name: string, value: string) {
+     if (name === this.statics.blotName && value) {
+diff -ruN a/modules/clipboard.ts b/modules/clipboard.ts
+--- a/modules/clipboard.ts
++++ b/modules/clipboard.ts
+@@ -29,14 +29,18 @@
+ type Selector = string | Node['TEXT_NODE'] | Node['ELEMENT_NODE'];
+ type Matcher = (node: Node, delta: Delta, scroll: ScrollBlot) => Delta;
+ 
++// TT-P01: `Node` is not defined on a server, where this module may be imported.
++const ELEMENT_NODE = 1;
++const TEXT_NODE = 3;
++
+ const CLIPBOARD_CONFIG: [Selector, Matcher][] = [
+-  [Node.TEXT_NODE, matchText],
+-  [Node.TEXT_NODE, matchNewline],
++  [TEXT_NODE, matchText],
++  [TEXT_NODE, matchNewline],
+   ['br', matchBreak],
+-  [Node.ELEMENT_NODE, matchNewline],
+-  [Node.ELEMENT_NODE, matchBlot],
+-  [Node.ELEMENT_NODE, matchAttributor],
+-  [Node.ELEMENT_NODE, matchStyles],
++  [ELEMENT_NODE, matchNewline],
++  [ELEMENT_NODE, matchBlot],
++  [ELEMENT_NODE, matchAttributor],
++  [ELEMENT_NODE, matchStyles],
+   ['li', matchIndent],
+   ['ol, ul', matchList],
+   ['pre', matchCodeBlock],
+@@ -228,8 +232,8 @@
+   onCopy(range: Range, isCut: boolean): { html: string; text: string };
+   onCopy(range: Range) {
+     const text = this.quill.getText(range);
+-    const html = this.quill.getSemanticHTML(range);
+-    return { html, text };
++    // TT-P04: HTML is supplied by the subclass in src/core/clipboard.ts.
++    return { html: '', text };
+   }
+ 
+   onPaste(range: Range, { text, html }: { text?: string; html?: string }) {
+@@ -255,10 +259,10 @@
+     this.matchers.forEach((pair) => {
+       const [selector, matcher] = pair;
+       switch (selector) {
+-        case Node.TEXT_NODE:
++        case TEXT_NODE:
+           textMatchers.push(matcher);
+           break;
+-        case Node.ELEMENT_NODE:
++        case ELEMENT_NODE:
+           elementMatchers.push(matcher);
+           break;
+         default:
+diff -ruN a/modules/keyboard.ts b/modules/keyboard.ts
+--- a/modules/keyboard.ts
++++ b/modules/keyboard.ts
+@@ -10,7 +10,11 @@
+ 
+ const debug = logger('quill:keyboard');
+ 
+-const SHORTKEY = /Mac/i.test(navigator.platform) ? 'metaKey' : 'ctrlKey';
++// TT-P01: `navigator` does not exist on every server runtime.
++const SHORTKEY =
++  typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
++    ? 'metaKey'
++    : 'ctrlKey';
+ 
+ export interface Context {
+   collapsed: boolean;
+@@ -331,6 +335,27 @@
+     this.quill.focus();
+   }
+ 
++  // TT-P07: every deletion of a selection goes through this method, so that
++  // src/core/table.ts can keep table cells intact in one place.
++  deleteRange(range: Range) {
++    const { quill } = this;
++    const lines = quill.getLines(range);
++    let formats = {};
++    if (lines.length > 1) {
++      const firstFormats = lines[0].formats();
++      // TT-P08: getLines() leaves out a line that the range only reaches the start of,
++      // but that line is the one that survives and needs its formats replaced.
++      const [last] = quill.getLine(range.index + range.length);
++      const lastFormats = last?.formats() ?? {};
++      formats = AttributeMap.diff(lastFormats, firstFormats) || {};
++    }
++    quill.deleteText(range, Quill.sources.USER);
++    if (Object.keys(formats).length > 0) {
++      quill.formatLine(range.index, 1, formats, Quill.sources.USER);
++    }
++    quill.setSelection(range.index, Quill.sources.SILENT);
++  }
++
+   handleEnter(range: Range, context: Context) {
+     const lineFormats = Object.keys(context.format).reduce(
+       (formats: Record<string, unknown>, format) => {
+@@ -664,7 +689,6 @@
+           } else {
+             length += TAB.length;
+           }
+-          // @ts-expect-error Fix me later
+         } else if (line.domNode.textContent.startsWith(TAB)) {
+           line.deleteAt(0, TAB.length);
+           if (i === 0) {
+@@ -800,18 +824,7 @@
+ 
+ // TODO: Move into quill.ts or editor.ts
+ function deleteRange({ quill, range }: { quill: Quill; range: Range }) {
+-  const lines = quill.getLines(range);
+-  let formats = {};
+-  if (lines.length > 1) {
+-    const firstFormats = lines[0].formats();
+-    const lastFormats = lines[lines.length - 1].formats();
+-    formats = AttributeMap.diff(lastFormats, firstFormats) || {};
+-  }
+-  quill.deleteText(range, Quill.sources.USER);
+-  if (Object.keys(formats).length > 0) {
+-    quill.formatLine(range.index, 1, formats, Quill.sources.USER);
+-  }
+-  quill.setSelection(range.index, Quill.sources.SILENT);
++  quill.keyboard.deleteRange(range);
+ }
+ 
+ function tableSide(_table: unknown, row: Blot, cell: Blot, offset: number) {
+diff -ruN a/modules/normalizeExternalHTML/normalizers/msWord.ts b/modules/normalizeExternalHTML/normalizers/msWord.ts
+--- a/modules/normalizeExternalHTML/normalizers/msWord.ts
++++ b/modules/normalizeExternalHTML/normalizers/msWord.ts
+@@ -65,9 +65,11 @@
+           : null;
+     }
+ 
+-    const ul = document.createElement('ul');
++    // TT-P05: build nodes in the inert parsed document. Assigning pasted HTML to
++    // `innerHTML` of a node owned by the live document can start loads/handlers.
++    const ul = doc.createElement('ul');
+     childListItems.forEach((listItem) => {
+-      const li = document.createElement('li');
++      const li = doc.createElement('li');
+       li.setAttribute('data-list', listItem.type);
+       if (listItem.indent > 1) {
+         li.setAttribute('class', `ql-indent-${listItem.indent - 1}`);
+diff -ruN a/modules/uploader.ts b/modules/uploader.ts
+--- a/modules/uploader.ts
++++ b/modules/uploader.ts
+@@ -19,13 +19,14 @@
+       let native: ReturnType<typeof document.createRange> | null = null;
+       if (document.caretRangeFromPoint) {
+         native = document.caretRangeFromPoint(e.clientX, e.clientY);
+-        // @ts-expect-error
+       } else if (document.caretPositionFromPoint) {
+-        // @ts-expect-error
+         const position = document.caretPositionFromPoint(e.clientX, e.clientY);
+-        native = document.createRange();
+-        native.setStart(position.offsetNode, position.offset);
+-        native.setEnd(position.offsetNode, position.offset);
++        // TT-P06: current DOM types declare this API, and its result is nullable.
++        if (position) {
++          native = document.createRange();
++          native.setStart(position.offsetNode, position.offset);
++          native.setEnd(position.offsetNode, position.offset);
++        }
+       }
+ 
+       const normalized = native && quill.selection.normalizeNative(native);

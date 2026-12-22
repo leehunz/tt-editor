@@ -1,0 +1,82 @@
+# Saving and rendering
+
+The editor produces a document, your server validates it, and your page renders it.
+Neither the server nor the page displaying the post needs the editor.
+
+## Save
+
+```ts
+if (editor.getUploads().length > 0) return showUploadsPending();
+await savePost(editor.getDocument());
+```
+
+`getDocument()` returns a plain JSON object that is safe to keep or modify. Images that
+are still uploading are not in it, so check `getUploads()` first.
+
+For auto-save, listen to changes and skip the ones that come from loading a document:
+
+```ts
+editor.on('change', ({ source }) => {
+  if (source !== 'load') scheduleSave();
+});
+```
+
+## Validate on the server
+
+Never trust a document sent by a browser. `parseDocument()` returns a normalized copy, or
+the reasons it was rejected.
+
+```ts
+import { parseDocument } from '@tt-editor/core/model';
+
+const result = parseDocument(await request.json(), {
+  maxLength: 50_000,
+  formats: ['bold', 'italic', 'link', 'list'], // optional
+});
+if (!result.ok) {
+  return Response.json({ issues: result.issues }, { status: 400 });
+}
+await db.posts.update(id, { body: result.document });
+```
+
+A document is accepted or rejected as a whole. Nothing is dropped silently. See
+[the list of issue codes](/en/docs/document-format#issues).
+
+## Render a post
+
+```ts
+import { renderHTML, renderText } from '@tt-editor/core/render';
+
+const html = renderHTML(post.body, {
+  imageUrl: (assetId) => `/files/${assetId}`, // required if there are images
+  fonts, // the same list you gave the editor
+  extensions, // the same list you gave the editor
+});
+const summary = renderText(post.body).slice(0, 200);
+```
+
+`renderHTML()` writes only known tags and attributes and escapes every value, so the
+result can go straight into the page. It produces plain elements such as `<h1>`, `<p>`,
+`<ul>`, `<blockquote>`, `<pre>` and `<table>` without class names. Style them the way you
+style the rest of your content.
+
+## Replace the document
+
+```ts
+const result = editor.setDocument(latest, { expectedRevision });
+if (result.status === 'conflict') askWhichToKeep();
+```
+
+`expectedRevision` is the last `getRevision()` you know about. If the user typed after
+that, the draft stays and the status is `conflict`.
+
+| Status      | Meaning                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `applied`   | The document was replaced.                                                                                                        |
+| `conflict`  | The draft changed after `expectedRevision`. Nothing was replaced.                                                                 |
+| `deferred`  | An IME composition is in progress. The document is applied once it finishes, or a `conflict` event fires if it cannot be applied. |
+| `invalid`   | The document failed validation. See `issues`.                                                                                     |
+| `destroyed` | The editor has already been destroyed.                                                                                            |
+
+Replacing the document clears the undo history, so undo cannot bring back the previous
+post.

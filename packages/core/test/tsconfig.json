@@ -1,0 +1,10 @@
+{
+  "extends": "../src/engine/tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "rootDir": "..",
+    "noEmit": true,
+    "noUnusedLocals": false
+  },
+  "include": ["**/*.ts"]
+}

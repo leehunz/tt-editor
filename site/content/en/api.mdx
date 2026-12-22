@@ -1,0 +1,144 @@
+# API reference
+
+| Import                      | Contents                                     | Server      |
+| --------------------------- | -------------------------------------------- | ----------- |
+| `@tt-editor/core`           | `createEditor()` and everything below        | Import only |
+| `@tt-editor/core/model`     | Document types, validation, Quill conversion | Yes         |
+| `@tt-editor/core/render`    | HTML and text output                         | Yes         |
+| `@tt-editor/core/style.css` | Styles of the editor                         |             |
+| `@tt-editor/react`          | `<TTEditor>` for React                       | Yes         |
+| `@tt-editor/vue`            | `<TTEditor>` for Vue                         | Yes         |
+
+## createEditor(element, options)
+
+Creates an editor inside `element` and returns the [editor object](#editor). Throws
+`DocumentError` if `options.document` cannot be opened.
+
+| Option        | Type                                     | Description                                                        |
+| ------------- | ---------------------------------------- | ------------------------------------------------------------------ |
+| `document`    | `TTDocument`                             | The document to open                                               |
+| `preset`      | `'board' \| 'chat'`                      | [Layout](/en/docs/presets-and-toolbar)                             |
+| `formats`     | `FormatName[]`                           | Built-in formats to allow                                          |
+| `extensions`  | `Extension[]`                            | [Added features](/en/docs/extensions)                              |
+| `toolbar`     | `string[][]`                             | [Toolbar layout](/en/docs/presets-and-toolbar#arrange-the-toolbar) |
+| `fonts`       | `FontOption[]`                           | [Fonts](/en/docs/fonts) to choose from                             |
+| `upload`      | `(file, signal) => Promise<{ assetId }>` | [Stores an image](/en/docs/images)                                 |
+| `imageUrl`    | `(assetId) => string \| null`            | Returns the URL for an image                                       |
+| `locale`      | `'ko' \| 'en'`                           | Language of the interface. Defaults to `'ko'`                      |
+| `messages`    | `Partial<Messages>`                      | [UI string overrides](/en/docs/styling-and-text#language)          |
+| `readOnly`    | `boolean`                                | Disables editing                                                   |
+| `placeholder` | `string`                                 | Shown while the document is empty                                  |
+| `ariaLabel`   | `string`                                 | Name of the editing area for screen readers                        |
+
+## Components
+
+The React and Vue components take the options above with these differences.
+
+| React                       | Vue                   | Description                                                             |
+| --------------------------- | --------------------- | ----------------------------------------------------------------------- |
+| `initialDocument`           | `:initial-document`   | Replaces `document`. Read once, on mount                                |
+|                             | `v-model`             | Optional two-way binding of the whole document                          |
+| `ref`                       | `ref`, then `.editor` | The editor object, or `null` if the document could not be opened        |
+| `onChange(event, editor)`   | `@change`             | `change` event                                                          |
+| `onConflict(event, editor)` | `@conflict`           | `conflict` event                                                        |
+| `onSubmit(event, editor)`   | `@submit`             | `submit` event                                                          |
+| `onFiles(files, editor)`    | `@files`              | `files` event                                                           |
+| `onError(error)`            | `@error`              | The document could not be opened. Without a handler the error is thrown |
+| `className`, `id`           | `class`, `id`         | Attributes of the host element                                          |
+
+`readOnly`, `upload` and `imageUrl` can change at any time. The other options are read on
+mount.
+
+## Editor
+
+### Document
+
+| Method                            | Description                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `getDocument()`                   | A copy of the document                                                                                 |
+| `setDocument(document, options?)` | Replaces it and returns a [status](/en/docs/saving-and-rendering#replace-the-document)                 |
+| `getHTML()`, `getText()`          | The document as HTML or plain text                                                                     |
+| `getRevision()`                   | A number that goes up by one on every change                                                           |
+| `getContents({ index, length })`  | Part of the document as ops                                                                            |
+| `applyDelta({ ops })`             | [Changes the document](/en/docs/extensions#change-the-document). Returns `false` if it was not applied |
+
+### Selection and commands
+
+| Method                            | Description                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `execute(command, …)`             | Runs a [command](#commands). Returns `false` if it cannot run now                           |
+| `canExecute(command, …)`          | Whether it would run                                                                        |
+| `getActiveFormats()`              | Formats of the selection. A mix of values is an array, with `null` for the part without one |
+| `getSelection()`                  | `{ index, length }`, or the last known selection when the editor is unfocused               |
+| `setSelection({ index, length })` | Selects a range and moves the focus to the editor                                           |
+| `getBounds({ index, length })`    | A `DOMRect` in the viewport, for popups                                                     |
+
+### Images
+
+| Method                                | Description                                     |
+| ------------------------------------- | ----------------------------------------------- |
+| `uploadImages(files)`                 | Inserts files at the selection and uploads them |
+| `getUploads()`                        | Images that are uploading or have failed        |
+| `retryUpload(id)`, `removeUpload(id)` | Tries again, or removes the image               |
+
+### Other
+
+| Method                  | Description                                                                |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `on(event, handler)`    | Subscribes to an [event](#events) and returns a function that unsubscribes |
+| `submit()`              | Commits any active IME composition and fires `submit`                      |
+| `setReadOnly(readOnly)` | Turns read-only mode on or off                                             |
+| `focus()`               | Moves the focus to the editor                                              |
+| `destroy()`             | Releases everything. The components call it for you                        |
+
+## Commands
+
+Formats that are on or off take an optional `true` or `false`, and toggle without it.
+
+| Command                                     | Arguments                                                 |
+| ------------------------------------------- | --------------------------------------------------------- |
+| `bold` `italic` `underline` `strike` `code` | `enabled?`                                                |
+| `blockquote` `codeBlock`                    | `enabled?`                                                |
+| `header`                                    | `1`, `2`, `3`, or `null` for normal text                  |
+| `list`                                      | `'bullet'`, `'ordered'` or `null`                         |
+| `indent` `outdent`                          | Lists only                                                |
+| `font`                                      | Font ID or `null`                                         |
+| `link`                                      | `url` or `null`, and `text?` to replace the selected text |
+| `insertImage`                               | `assetId`, `{ alt?, width? }?`                            |
+| `updateImage`                               | `{ alt?, width? }` for the selected image                 |
+| `insertTable`                               | `rows`, `columns`                                         |
+| `insertRow`                                 | `'above'` or `'below'`                                    |
+| `insertColumn`                              | `'before'` or `'after'`                                   |
+| `deleteRow` `deleteColumn` `deleteTable`    |                                                           |
+| `insertText`                                | `text`                                                    |
+| `clearFormat` `undo` `redo`                 |                                                           |
+| Name of an extension format                 | A value, or `null` to remove it                           |
+
+## Events
+
+| Event         | Value                                      | When                                                                     |
+| ------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| `change`      | `{ revision, source, changeDelta }`        | The document changed. `source` is `'user'`, `'api'` or `'load'`          |
+| `conflict`    | `{ document, expectedRevision, revision }` | A deferred `setDocument()` was not applied                               |
+| `submit`      | `{ document, revision, isEmpty }`          | The user triggered send (Enter or Send button), or `submit()` was called |
+| `files`       | `File[]`                                   | Files were pasted or dropped that do not go into the document            |
+| `keydown`     | `KeyboardEvent`                            | A key was pressed. Return `true` to keep the editor from handling it     |
+| `statechange` |                                            | The selection, formats, undo state or uploads may have changed           |
+
+An error thrown in one handler is reported as an uncaught error and does not stop the
+editor or other handlers.
+
+## Functions
+
+| Function                          | Description                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `parseDocument(input, options?)`  | `{ ok: true, document }` or `{ ok: false, issues, original }`. Options: `formats`, `extensions`, `maxLength` |
+| `renderHTML(document, options?)`  | HTML string. Options: `imageUrl`, `fonts`, `extensions`. Throws `DocumentError`                              |
+| `renderText(document, options?)`  | Plain text. Table cells are separated by tabs                                                                |
+| `createEmptyDocument()`           | A document with one empty paragraph                                                                          |
+| `fromQuillDelta(delta, options?)` | [Converts a Quill Delta](/en/docs/migrate-from-quill). With `lossy`, drops what is not supported             |
+| `toQuillDelta(document)`          | The ops for Delta tools                                                                                      |
+| `isAssetId(value)`                | Whether the value can be an asset ID                                                                         |
+| `sanitizeUrl(value)`              | The URL if it is allowed in links, or `null`                                                                 |
+
+`commonFonts` and `FORMAT_NAMES` are also exported.

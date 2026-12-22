@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 27.5 458 458">
+  <style>
+    .back { fill: #010517 }
+    @media (prefers-color-scheme: dark) { .back { fill: #fff } }
+  </style>
+  <path class="back" d="M59.38 103.8h251.03l-31.68 57.4h-71.01L132.96 361.9H53.42L128.18 161.2H27.7z"/>
+  <path fill="#005dfd" d="M299.23 156.8h185.44l-31.74 57.5h-74.19L306.14 409.2h-80.3L298.44 214.3h-93.53l15.19-37h67.81z"/>
+</svg>

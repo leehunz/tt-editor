@@ -1,0 +1,28 @@
+{
+  "name": "tt-editor-example-cross-edit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React와 Vue에서 같은 문서를 번갈아 편집하는 예제",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@tt-editor/core": "0.1.0",
+    "@tt-editor/react": "0.1.0",
+    "@tt-editor/vue": "0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-vue": "6.1.2",
+    "vite": "8.4.5",
+    "vue-tsc": "3.4.4"
+  }
+}

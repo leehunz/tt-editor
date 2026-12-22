@@ -1,0 +1,136 @@
+<section className="feature">
+<div>
+
+## Use it with React, Vue or plain JavaScript
+
+One component gives you the toolbar, dialogs, tables and image uploads. The React
+and Vue components take the same options, and `createEditor()` works without either.
+
+[Read the setup guide](/en/docs/getting-started)
+
+</div>
+<div>
+
+```tsx title="React"
+import '@tt-editor/core/style.css';
+import { TTEditor } from '@tt-editor/react';
+
+<TTEditor ref={editor} preset="board" initialDocument={post.body} />;
+```
+
+```vue title="Vue"
+<TTEditor ref="editor" preset="board" :initial-document="post.body" />
+```
+
+</div>
+</section>
+
+<section className="feature">
+<div>
+
+## Save a document, not HTML
+
+Posts are stored as versioned JSON. Your server validates each one before saving and
+renders safe HTML without a browser, so untrusted HTML never reaches your page.
+
+[See the document format](/en/docs/document-format)
+
+</div>
+<div>
+
+```ts title="Server"
+import { parseDocument } from '@tt-editor/core/model';
+import { renderHTML } from '@tt-editor/core/render';
+
+const result = parseDocument(await request.json());
+if (!result.ok) return badRequest(result.issues);
+
+const html = renderHTML(result.document);
+```
+
+</div>
+</section>
+
+<section className="feature">
+<div>
+
+## Add your own formats
+
+Describe a format once and it works in the editor, in rendered HTML, in copy and
+paste, and in validation. Extensions can also add commands, toolbar items and
+shortcuts. The highlighter in the demo above is one of them.
+
+[Write an extension](/en/docs/extensions)
+
+</div>
+<div>
+
+```ts title="highlight.ts"
+export const highlight: Extension = {
+  formats: {
+    highlight: {
+      type: 'inline',
+      tag: 'mark',
+      parse: (value) => (value === 'yellow' ? value : null),
+      attributes: (color) => ({ class: `highlight-${color}` }),
+    },
+  },
+  shortcuts: {
+    'Mod+Shift+H': (editor) => editor.execute('highlight', 'yellow'),
+  },
+};
+```
+
+</div>
+</section>
+
+<section className="facts">
+
+## More features
+
+<dl>
+  <div>
+    <dt>Paste from Word, Excel and Google Sheets</dt>
+    <dd>
+      Headings, lists and tables arrive as real structure. If a table has merged
+      cells, the editor asks before it splits them.
+    </dd>
+  </div>
+  <div>
+    <dt>Images in your own storage</dt>
+    <dd>
+      You upload the file and return an ID. The document never holds a URL that
+      can expire.
+    </dd>
+  </div>
+  <div>
+    <dt>Keyboard and screen readers</dt>
+    <dd>
+      Every control works from the keyboard and is labeled for screen readers,
+      and focus is never trapped in the editor.
+    </dd>
+  </div>
+  <div>
+    <dt>Conflict detection</dt>
+    <dd>
+      If the post changed while you were writing, replacing it reports a
+      conflict instead of erasing your draft.
+    </dd>
+  </div>
+  <div>
+    <dt>Theming</dt>
+    <dd>
+      Set colors and spacing with CSS variables. Light and dark modes follow
+      your page.
+    </dd>
+  </div>
+  <div>
+    <dt>Localization and Korean input</dt>
+    <dd>
+      English and Korean are built in, and any label can be replaced. Hangul
+      that is still being composed is never lost when you save or send.
+    </dd>
+  </div>
+</dl>
+
+</section>

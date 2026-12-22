@@ -1,0 +1,104 @@
+# 시작하기
+
+TT Editor는 웹 서비스에 설치해 쓰는 리치 텍스트 에디터입니다. 도구 모음, 대화 상자, 표,
+이미지 업로드, 채팅 화면이 들어 있고, 글은 어느 프레임워크에서든 다시 열 수 있는 JSON
+문서로 저장합니다.
+
+> 아직 0.x 버전입니다. 마이너 버전이 오를 때 API가 바뀔 수 있습니다.
+
+## 설치
+
+사용하는 프레임워크에 맞는 패키지를 설치합니다. 프레임워크 패키지를 설치하면 `@tt-editor/core`도 함께 설치됩니다.
+
+```sh
+npm install @tt-editor/react   # React 18 이상
+npm install @tt-editor/vue     # Vue 3.3 이상
+npm install @tt-editor/core    # 프레임워크 없이
+```
+
+Vite, Next.js, Nuxt 같은 번들러나 프레임워크에서 쓰는 ES 모듈입니다. 서버(SSR)에서 불러와도 안전하며, 에디터 인스턴스는
+브라우저에서만 생성됩니다.
+
+## React
+
+```tsx
+import type { TTEditor as Editor } from '@tt-editor/core';
+import '@tt-editor/core/style.css';
+import { TTEditor } from '@tt-editor/react';
+import { useRef } from 'react';
+
+export function PostForm({ post }) {
+  const editor = useRef<Editor>(null);
+  return (
+    <>
+      <TTEditor
+        ref={editor}
+        preset="board"
+        initialDocument={post.body}
+        ariaLabel="본문"
+      />
+      <button onClick={() => save(editor.current!.getDocument())}>저장</button>
+    </>
+  );
+}
+```
+
+`ref`로 [에디터 객체](/ko/docs/api#에디터)를 받습니다. Next.js App Router에서는 클라이언트
+컴포넌트(`'use client'`)에서 렌더링하세요.
+
+## Vue
+
+```vue
+<script setup lang="ts">
+import '@tt-editor/core/style.css';
+import { TTEditor } from '@tt-editor/vue';
+import { shallowRef } from 'vue';
+
+defineProps(['post']);
+const field = shallowRef<InstanceType<typeof TTEditor>>();
+const onSave = () => save(field.value!.editor!.getDocument());
+</script>
+
+<template>
+  <TTEditor
+    ref="field"
+    preset="board"
+    :initial-document="post.body"
+    aria-label="본문"
+  />
+  <button @click="onSave">저장</button>
+</template>
+```
+
+`v-model`도 쓸 수 있습니다. 내용이 바뀔 때마다 문서 전체를 읽어 오므로, 긴 글에서는 `@change` 이벤트를 감지하고
+저장할 때 `getDocument()`를 호출하는 편이 낫습니다.
+
+## 프레임워크 없이
+
+```ts
+import { createEditor } from '@tt-editor/core';
+import '@tt-editor/core/style.css';
+
+const editor = createEditor(document.querySelector('#editor')!, {
+  preset: 'board',
+  document: post.body,
+  ariaLabel: '본문',
+});
+
+editor.getDocument(); // 저장할 때
+editor.destroy(); // 화면을 떠날 때
+```
+
+## 먼저 알아 둘 점
+
+- **초기 문서는 한 번만 읽습니다.** 다른 글을 열려면 컴포넌트의 `key`를 바꾸거나
+  [`setDocument()`](/ko/docs/saving-and-rendering#문서-바꾸기)를 호출하세요.
+- **읽을 수 없는 문서를 빈 에디터로 열지 않습니다.** 그대로 저장하면 원본이 지워지기
+  때문입니다. `onError`(React), `@error`(Vue)로 처리하거나 `DocumentError`를 잡으세요.
+- **화면 문구는 한국어가 기본입니다.** 영어로 바꾸려면 `locale="en"`을 넘깁니다.
+
+## 다음 글
+
+- [저장과 렌더링](/ko/docs/saving-and-rendering): 서버에서 문서를 검증하고 렌더링하기
+- [프리셋과 도구 모음](/ko/docs/presets-and-toolbar): 게시판과 채팅 화면 고르기
+- [이미지](/ko/docs/images): 저장소 연결하기

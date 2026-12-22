@@ -1,0 +1,80 @@
+# 저장과 렌더링
+
+에디터가 생성한 문서를 서버가 검증하고, 조회 화면에서 렌더링합니다. 서버와 조회 화면에는
+에디터가 필요 없습니다.
+
+## 저장하기
+
+```ts
+if (editor.getUploads().length > 0) return showUploadsPending();
+await savePost(editor.getDocument());
+```
+
+`getDocument()`가 반환하는 JSON 객체는 저장하거나 수정해도 에디터에 영향이 없습니다. 업로드
+중인 이미지는 포함되지 않으므로 `getUploads()`를 먼저 확인하세요.
+
+자동 저장을 구현할 때는 변경 이벤트를 감지하되, 문서를 불러올 때 발생한 변경은 제외합니다.
+
+```ts
+editor.on('change', ({ source }) => {
+  if (source !== 'load') scheduleSave();
+});
+```
+
+## 서버에서 검증하기
+
+브라우저가 보낸 문서는 그대로 신뢰하면 안 됩니다. `parseDocument()`는 정규화한 문서를 반환하거나
+거절한 이유를 알려 줍니다.
+
+```ts
+import { parseDocument } from '@tt-editor/core/model';
+
+const result = parseDocument(await request.json(), {
+  maxLength: 50_000,
+  formats: ['bold', 'italic', 'link', 'list'], // 생략할 수 있음
+});
+if (!result.ok) {
+  return Response.json({ issues: result.issues }, { status: 400 });
+}
+await db.posts.update(id, { body: result.document });
+```
+
+문서는 통째로 받아들이거나 거절합니다. 일부를 몰래 버리지 않습니다.
+[오류 코드](/ko/docs/document-format#오류-코드)를 참고하세요.
+
+## 글 렌더링하기
+
+```ts
+import { renderHTML, renderText } from '@tt-editor/core/render';
+
+const html = renderHTML(post.body, {
+  imageUrl: (assetId) => `/files/${assetId}`, // 이미지가 있으면 필요
+  fonts, // 에디터에 넘긴 것과 같은 목록
+  extensions, // 에디터에 넘긴 것과 같은 목록
+});
+const summary = renderText(post.body).slice(0, 200);
+```
+
+`renderHTML()`은 정해진 태그와 속성만 쓰고 모든 값을 이스케이프하므로 결과를 바로 페이지에
+넣을 수 있습니다. `<h1>`, `<p>`, `<ul>`, `<blockquote>`, `<pre>`, `<table>` 같은 태그를 클래스
+없이 만드니, 서비스의 다른 글과 같은 방식으로 꾸미면 됩니다.
+
+## 문서 바꾸기
+
+```ts
+const result = editor.setDocument(latest, { expectedRevision });
+if (result.status === 'conflict') askWhichToKeep();
+```
+
+`expectedRevision`에는 마지막으로 확인한 `getRevision()` 값을 넣습니다. 그 이후 사용자가 글을
+수정했다면 편집 중인 내용을 유지하고 `conflict`를 반환합니다.
+
+| 상태        | 뜻                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `applied`   | 문서를 바꿨습니다.                                                                       |
+| `conflict`  | `expectedRevision` 이후 편집 중인 내용이 바뀌어 적용하지 않았습니다.                     |
+| `deferred`  | 글자를 조합하는 중입니다. 끝나면 적용하고, 적용하지 못하면 `conflict` 이벤트로 알립니다. |
+| `invalid`   | 문서가 검증을 통과하지 못했습니다. `issues`를 확인하세요.                                |
+| `destroyed` | 에디터가 이미 해제(`destroy`)되었습니다.                                                 |
+
+문서를 바꾸면 실행 취소 기록이 지워지므로, 실행 취소로 이전 글이 되살아나지 않습니다.

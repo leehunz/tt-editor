@@ -1,0 +1,252 @@
+# 확장 만들기
+
+확장은 서식, 명령, 도구, 단축키, 이벤트 처리를 추가하는 일반 객체입니다. 필요한 것만 적으면
+됩니다.
+
+```tsx
+import type { Extension } from '@tt-editor/core';
+
+const extensions: Extension[] = [highlight, align];
+
+<TTEditor preset="board" extensions={extensions} />;
+```
+
+확장 배열은 컴포넌트 밖에서 선언하세요. 에디터를 생성할 때 한 번만 읽습니다.
+
+## 글자 서식
+
+글자 서식은 이어진 글자를 감쌉니다. 형광펜을 추가해 보겠습니다.
+
+```ts title="highlight.ts"
+import type { Extension } from '@tt-editor/core';
+
+const COLORS = ['yellow', 'blue', 'pink'];
+
+export const highlight: Extension = {
+  formats: {
+    highlight: {
+      type: 'inline',
+      tag: 'mark',
+      parse: (value) => COLORS.find((color) => color === value),
+      attributes: (color) => ({ class: `highlight-${color}` }),
+    },
+  },
+};
+```
+
+이 정의 하나가 편집 화면, HTML 렌더링, 복사와 붙여넣기, 문서 검증에 모두 쓰입니다. 서식마다
+이름이 같은 명령도 생깁니다.
+
+```ts
+editor.execute('highlight', 'pink'); // 켜기
+editor.execute('highlight', null); // 끄기
+editor.getActiveFormats().highlight; // 'pink'
+```
+
+`parse`에는 신뢰할 수 없는 값이 들어옵니다. 저장할 값을 반환하거나, 거절하려면 `null`을
+반환하세요. 저장할 수 있는 값은 빈 문자열이 아닌 문자열, 0이 아닌 숫자, `true`입니다. 켜고 끄는
+서식이라면 `true`만 받으세요. 그러면 값 없이 `execute('spoiler')`를 호출해 켜고 끌 수 있습니다.
+
+## 단락 서식
+
+단락 서식은 단락 요소에 속성을 추가합니다. 제목, 목록, 인용, 표의 셀과 함께 쓸 수 있고 코드
+블록에서는 쓸 수 없습니다.
+
+```ts title="align.ts"
+export const align: Extension = {
+  formats: {
+    align: {
+      type: 'block',
+      parse: (value) =>
+        value === 'center' || value === 'right' ? value : null,
+      attributes: (value) => ({ style: { 'text-align': value } }),
+    },
+  },
+};
+```
+
+기본값은 저장하지 마세요. 여기서 왼쪽 정렬은 `align`이 없는 상태이므로 `execute('align', null)`을
+호출해 왼쪽 정렬로 되돌립니다.
+
+## 삽입 요소
+
+삽입 요소는 글자 하나처럼 글 속에 들어갑니다. 값은 어떤 JSON이든 됩니다.
+
+```ts title="mention.ts"
+export const mention: Extension = {
+  formats: {
+    mention: {
+      type: 'embed',
+      parse: (value: any) =>
+        typeof value?.id === 'string' && typeof value?.name === 'string'
+          ? { id: value.id, name: value.name }
+          : null,
+      render: ({ id, name }) => ({
+        tag: 'a',
+        attributes: { href: `/users/${encodeURIComponent(id)}` },
+        text: `@${name}`,
+      }),
+    },
+  },
+};
+```
+
+```ts
+editor.execute('mention', { id: 'u1', name: '김하나' });
+```
+
+삽입 요소는 단락 안에 들어가므로 `tag`에는 인라인 요소를 쓰세요. `text`는 `renderText()`의
+결과에도 들어갑니다.
+
+## 다른 곳에서 문서 읽기
+
+문서를 읽는 함수에도 같은 확장을 넘깁니다. 넘기지 않으면 모르는 서식이 있는 문서로 보고
+거절합니다. 이때는 `formats`만 쓰이고 브라우저가 필요 없습니다.
+
+```ts
+parseDocument(input, { extensions });
+renderHTML(document, { extensions });
+renderText(document, { extensions });
+```
+
+## 보안
+
+- 값은 이스케이프합니다. `onclick`이나 `srcdoc` 같은 속성과 `script`, `style` 요소를 만들면
+  오류를 던집니다.
+- `href`나 `src`가 `javascript:` 같은 위험한 스킴이면 제거합니다.
+- 다른 CSS 속성까지 바꿀 수 있는 스타일 값은 제거합니다.
+- 나머지는 `parse`에 달려 있습니다. 아는 값만 받으세요.
+
+서식의 이름은 문서에 저장되므로 신중하게 정하세요. 영문 소문자, 숫자, `-`를 쓸 수 있습니다.
+
+## 붙여넣은 HTML 읽기
+
+`fromElement`는 TT Editor 외부에서 복사한 요소를 붙여넣을 때마다 호출됩니다. 반환한 값은
+`parse`를 거칩니다.
+
+```ts
+align: {
+  // …
+  fromElement: (element) => element.style.textAlign,
+},
+```
+
+## 도구 모음
+
+```ts
+export const highlight: Extension = {
+  // formats: …
+  toolbar: [
+    {
+      name: 'highlight',
+      label: '형광펜',
+      icon: 'M4 21h16M7 14l8-9 4 4-9 8H7z', // 24×24 칸에 그린 path
+      isActive: (editor) => !!editor.getActiveFormats().highlight,
+      isEnabled: (editor) => editor.canExecute('highlight', null),
+      menu: (editor) =>
+        COLORS.map((color) => ({
+          label: color,
+          isChecked: editor.getActiveFormats().highlight === color,
+          run: () => editor.execute('highlight', color),
+        })),
+    },
+  ],
+};
+```
+
+메뉴가 없는 단순한 버튼이라면 `menu` 대신 `run(editor, button)`을 씁니다. 도구는 도구 모음
+끝에 놓이고, [`toolbar` 옵션](/ko/docs/presets-and-toolbar#도구-모음-배치)에 `name`을 적어 옮길 수
+있습니다.
+
+## 명령
+
+명령은 실행할 수 있는지 확인하고, 실제 동작을 수행하는 함수나 `null`을 반환합니다. `canExecute()`는
+확인 단계만 실행하므로 이 단계에서는 상태를 바꾸지 마세요.
+
+```ts
+const signature: Extension = {
+  commands: {
+    signature: (editor, name: string) => {
+      if (!name) return null;
+      return () => {
+        const { index } = editor.getSelection();
+        editor.applyDelta({
+          ops: [
+            ...(index > 0 ? [{ retain: index }] : []),
+            { insert: name, attributes: { italic: true } },
+          ],
+        });
+      };
+    },
+  },
+  shortcuts: {
+    'Mod+Shift+S': (editor) => editor.execute('signature', '김하나'),
+  },
+};
+```
+
+글자를 조합하는 중이면 `execute()`가 글자를 먼저 확정한 뒤 명령을 실행합니다. 서식과 이름이 같은
+명령을 만들면 자동으로 생긴 명령을 대신합니다. `Mod`는 Apple 기기에서 ⌘, 나머지에서 Ctrl입니다.
+
+### 문서 바꾸기
+
+`applyDelta()`는 Delta로 쓴 변경을 실행 취소 한 번에 되돌릴 수 있게 적용합니다. 결과가 올바른
+문서가 아니면 `false`를 반환하고 아무것도 바꾸지 않습니다.
+
+| Op                               | 뜻                                       |
+| -------------------------------- | ---------------------------------------- |
+| `{ retain: 5 }`                  | 다섯 글자를 건너뜀                       |
+| `{ retain: 5, attributes: {…} }` | 그 글자들의 서식을 바꿈. `null`이면 지움 |
+| `{ insert: '글' }`               | 글이나 삽입 요소를 넣음                  |
+| `{ delete: 5 }`                  | 다섯 글자를 지움                         |
+
+위치는 `getSelection()`, `getContents()`와 같은 기준입니다. 줄바꿈, 이미지, 삽입 요소는 각각 한
+글자로 셉니다.
+
+## 이벤트와 정리
+
+`setup`은 에디터가 준비되면 호출됩니다. 여기서 이벤트를 구독하고, 정리 함수를 반환하세요.
+`@` 메뉴의 뼈대는 이렇습니다.
+
+```ts
+setup(editor) {
+  const popup = createPopup();
+  const unsubscribe = [
+    editor.on('statechange', () => {
+      const { index } = editor.getSelection();
+      const start = Math.max(0, index - 20);
+      const query = findQuery(editor.getContents({ index: start, length: index - start }));
+      popup.show(query, editor.getBounds({ index, length: 0 }));
+    }),
+    editor.on('keydown', (event) => {
+      if (event.key !== 'Enter' || !popup.isOpen) return false;
+      popup.choose();
+      return true; // 에디터는 이 키를 처리하지 않는다
+    }),
+  ];
+  return () => {
+    unsubscribe.forEach((off) => off());
+    popup.remove();
+  };
+},
+```
+
+글자를 조합하는 동안에는 `keydown` 이벤트가 발생하지 않고, `getContents()`에는 확정된 글자만 포함됩니다.
+완성된 멘션 확장은
+[extensions.ts](https://github.com/leehunz/tt-editor/blob/main/examples/cross-edit/src/extensions.ts)에
+있습니다.
+
+## TypeScript
+
+명령과 속성을 한 번 선언해 두면 어디서나 타입을 검사합니다.
+
+```ts
+declare module '@tt-editor/core' {
+  interface CommandPayloads {
+    highlight: [color: 'yellow' | 'blue' | 'pink' | null];
+  }
+  interface CustomAttributes {
+    highlight: 'yellow' | 'blue' | 'pink';
+  }
+}
+```

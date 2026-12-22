@@ -1,0 +1,26 @@
+{
+  "name": "tt-editor-example-next-board",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Next.js 게시판. 서버에서 검증하고 출력하며 저장 충돌을 다룬다",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@tt-editor/core": "0.1.0",
+    "@tt-editor/react": "0.1.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}

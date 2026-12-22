@@ -1,0 +1,80 @@
+/* 쓸 때와 읽을 때의 모양을 맞춘다. */
+.preview :where(p, h1, h2, h3, ol, ul, blockquote, pre) {
+  margin: 0;
+}
+
+.preview > * + * {
+  margin-top: var(--tt-paragraph-gap, 0.5em);
+}
+
+.preview > * + :is(h1, h2, h3) {
+  margin-top: 1em;
+}
+
+.preview :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+
+.preview h1 {
+  font-size: 1.75em;
+}
+
+.preview h2 {
+  font-size: 1.4em;
+}
+
+.preview h3 {
+  font-size: 1.15em;
+}
+
+.preview :is(ol, ul) {
+  padding-inline-start: 1.75em;
+}
+
+.preview blockquote {
+  border-inline-start: 3px solid rgb(127 127 127 / 45%);
+  padding: 0.15em 0 0.15em 1em;
+}
+
+.preview blockquote + blockquote {
+  margin-top: 0;
+}
+
+.preview :is(code, pre) {
+  background: rgb(127 127 127 / 14%);
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, Menlo, 'Malgun Gothic', monospace;
+  font-size: 0.9em;
+}
+
+.preview code {
+  padding: 0.1em 0.3em;
+}
+
+.preview pre {
+  border-radius: 6px;
+  padding: 0.75em 1em;
+}
+
+.preview pre code {
+  background: none;
+  font-size: inherit;
+  padding: 0;
+}
+
+.preview img {
+  height: auto;
+  max-width: 100%;
+}
+
+.preview table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.preview td {
+  border: 1px solid rgb(127 127 127 / 45%);
+  padding: 6px 10px;
+  vertical-align: top;
+}

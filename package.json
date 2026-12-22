@@ -1,0 +1,45 @@
+{
+  "name": "tt-editor-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TT Editor SDK workspace",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "examples/cross-edit",
+    "site"
+  ],
+  "scripts": {
+    "dev": "npm run build && npm run dev -w tt-editor-example-cross-edit",
+    "dev:site": "npm run build && npm run dev -w tt-editor-site",
+    "build": "node scripts/build.mjs",
+    "build:site": "npm run build -w tt-editor-site",
+    "typecheck": "vue-tsc -p examples/cross-edit && tsc -p tests",
+    "test": "npm run build && npm run typecheck && npm run test:unit && npm run test:engine && npm run test:e2e",
+    "test:unit": "node scripts/vitest.mjs run",
+    "test:engine": "node scripts/vitest.mjs run --config packages/core/vitest.config.ts",
+    "test:e2e": "playwright test",
+    "test:site": "npm run build:site && playwright test -c tests/site",
+    "test:install": "node scripts/install-test.mjs",
+    "test:perf": "node scripts/perf.mjs",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/lodash-es": "4.17.12",
+    "@types/node": "26.6.12",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-vue": "6.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "prettier": "3.10.3",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

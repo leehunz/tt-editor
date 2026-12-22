@@ -1,0 +1,90 @@
+# Presets and toolbar
+
+## Presets
+
+| `preset`  | Toolbar                                                 | Enter              | Formats                                                              |
+| --------- | ------------------------------------------------------- | ------------------ | -------------------------------------------------------------------- |
+| `board`   | Stays on top while a long post scrolls                  | Starts a paragraph | All                                                                  |
+| `chat`    | Collapsed behind a toggle button, next to a send button | Triggers `submit`  | Bold, italic, underline, strikethrough, inline code, links and lists |
+| (omitted) | None. Build your own with `execute()`                   | Starts a paragraph | All                                                                  |
+
+Use `formats` to allow fewer or more built-in formats. Buttons for other formats are not
+created, and pasted text loses them.
+
+```tsx
+<TTEditor preset="chat" formats={['bold', 'link', 'image']} />
+```
+
+A document that uses a format outside the list cannot be opened in that editor.
+
+## Chat
+
+```tsx
+<TTEditor
+  preset="chat"
+  ariaLabel="Message"
+  onSubmit={async (event, editor) => {
+    if (event.isEmpty) return;
+    await sendMessage(event.document);
+    editor.setDocument(createEmptyDocument(), {
+      expectedRevision: event.revision,
+    });
+  }}
+/>
+```
+
+- Enter triggers `submit` and Shift+Enter inserts a new line. Pressing Enter to
+  commit an IME composition does not submit.
+- While the promise from `onSubmit` is pending, further submissions are ignored.
+- The editor does not clear itself, so a failed message is still there. Clear it after
+  sending succeeds. Passing `expectedRevision` keeps whatever was typed in the meantime.
+- Files that are pasted or dropped go to `onFiles` (`@files` in Vue) for your attachment
+  area.
+
+## Arrange the toolbar
+
+`toolbar` lists the groups in order. When there is no room, the last groups move behind a
+"More" button first, and the first group always stays.
+
+```ts
+const toolbar = [
+  ['bold', 'italic', 'link'],
+  ['bullet', 'ordered'],
+  ['undo', 'redo'],
+];
+```
+
+Built-in names: `undo` `redo` `block` `font` `bold` `italic` `underline` `strike` `code`
+`clearFormat` `link` `image` `table` `bullet` `ordered` `outdent` `indent`. Items added by
+[extensions](/en/docs/extensions#toolbar-items) use their own names.
+
+## Build your own toolbar
+
+Create the editor without a preset and use commands. `statechange` tells you when to
+update your buttons.
+
+```ts
+const editor = createEditor(element);
+bold.onclick = () => editor.execute('bold');
+
+editor.on('statechange', () => {
+  bold.disabled = !editor.canExecute('bold');
+  bold.ariaPressed = String(editor.getActiveFormats().bold === true);
+});
+```
+
+Keep the button from taking the focus with
+`bold.onmousedown = (event) => event.preventDefault()`.
+
+## Keyboard
+
+Use ⌘ instead of Ctrl on a Mac.
+
+| Key                                           | Action                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------- |
+| Ctrl+B, Ctrl+I, Ctrl+U                        | Bold, italic, underline                                               |
+| Ctrl+K                                        | Link                                                                  |
+| Ctrl+Z, Ctrl+Shift+Z (also Ctrl+Y on Windows) | Undo, redo                                                            |
+| Alt+F10                                       | Go to the toolbar. Move with the arrow keys and go back with Esc      |
+| Tab, Shift+Tab, Enter in a table              | Next cell, previous cell, cell below. Tab in the last cell adds a row |
+| Esc, then Tab                                 | Leave the editor from a list, table or code block                     |

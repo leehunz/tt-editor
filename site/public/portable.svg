@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200" width="700" height="200">
+  <rect width="700" height="200" rx="12" fill="#eff3ff"/>
+  <g fill="#fff" stroke="#c3d3fb" stroke-width="2">
+    <rect x="45" y="40" width="170" height="120" rx="12"/>
+    <rect x="485" y="40" width="170" height="120" rx="12"/>
+  </g>
+  <rect x="285" y="40" width="130" height="120" rx="12" fill="#fff" stroke="#005dfd" stroke-width="4"/>
+  <g fill="none" stroke="#005dfd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M230 100h38m-10-10 10 10-10 10M430 100h38m-10-10 10 10-10 10"/>
+  </g>
+  <g fill="none" stroke="#171b26" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M335 72c-14 0-9 28-20 28 11 0 6 28 20 28M365 72c14 0 9 28 20 28-11 0-6 28-20 28"/>
+    <path d="M350 100h.01" stroke-width="9"/>
+  </g>
+  <g fill="#171b26" font-family="Pretendard Variable, Pretendard, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle">
+    <text x="130" y="90">React</text>
+    <text x="570" y="90">Vue</text>
+  </g>
+  <g stroke="#d3dbec" stroke-width="7" stroke-linecap="round">
+    <path d="M80 118h100M80 136h64M520 118h100M520 136h64"/>
+  </g>
+</svg>

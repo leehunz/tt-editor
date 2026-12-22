@@ -1,0 +1,29 @@
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  margin: 2rem auto;
+  max-width: 40rem;
+  padding: 0 1rem;
+}
+
+.tt-editor {
+  border: 1px solid #c4c8ce;
+  border-radius: 10px;
+}
+
+.messages {
+  list-style: none;
+  padding: 0;
+}
+
+.messages > li {
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+}
+
+.messages :is(p, ul, ol) {
+  margin: 0;
+}

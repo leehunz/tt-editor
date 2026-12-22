@@ -1,0 +1,47 @@
+# Images
+
+A document stores a permanent asset ID, never a URL. You decide where files are stored and
+how an asset ID resolves to a URL.
+
+```tsx
+<TTEditor
+  preset="board"
+  upload={async (file, signal) => {
+    const { id } = await postImage(file, { signal });
+    return { assetId: id };
+  }}
+  imageUrl={(assetId) => `/files/${assetId}`}
+/>
+```
+
+An asset ID starts with a letter, digit or `_`. It may contain letters, digits, `_`, `-`,
+`.` and `~`, up to 200 characters.
+
+## While uploading
+
+- The user can keep writing. The image shows a preview until the upload is done.
+- If the image is deleted, `signal` aborts and a late response is ignored. Undo brings the
+  image back and uploads it again.
+- If `upload` throws, the image stays with a retry button and the `message` of the error.
+- Until the upload is done, the image is not in `getDocument()`. Check
+  `getUploads()` before you save. Every change fires `statechange`.
+
+```ts
+const pending = editor.getUploads();
+// [{ id: 1, name: 'chart.png', status: 'uploading' }]
+```
+
+## Expiring URLs
+
+`imageUrl` runs each time an image is shown, and its result is not saved. You can return
+signed URLs. Return `null` when the viewer is not permitted to view the image, and its alt text
+is shown instead.
+
+## Other files
+
+Without `upload`, image files go to the `files` event like any other file. Handle them in
+an attachment area. In the `chat` preset, pasted and dropped images always go to the `files` event unless
+you allow the `image` format.
+
+Images copied together with text from a website or Word are left out, because the editor
+cannot turn them into your assets. Paste or drop the image file itself.

@@ -1,0 +1,39 @@
+{
+  "name": "@tt-editor/vue",
+  "version": "0.1.0",
+  "description": "Vue 3 component for TT Editor",
+  "license": "BSD-3-Clause",
+  "author": "Hunjoo Lee",
+  "homepage": "https://github.com/leehunz/tt-editor#readme",
+  "bugs": "https://github.com/leehunz/tt-editor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leehunz/tt-editor.git",
+    "directory": "packages/vue"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@tt-editor/core": "0.1.0"
+  },
+  "peerDependencies": {
+    "vue": "^3.3.0"
+  },
+  "devDependencies": {
+    "vue": "3.5.48"
+  }
+}

@@ -1,0 +1,105 @@
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  margin: 2rem auto;
+  max-width: 54rem;
+  padding: 0 1rem;
+}
+
+.title {
+  box-sizing: border-box;
+  font: inherit;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem;
+  width: 100%;
+}
+
+.tt-editor {
+  border: 1px solid #c4c8ce;
+  border-radius: 10px;
+}
+
+.post {
+  white-space: pre-wrap;
+}
+
+/* 쓸 때와 읽을 때의 모양을 맞춘다. */
+.post :where(p, h1, h2, h3, ol, ul, blockquote, pre) {
+  margin: 0;
+}
+
+.post > * + * {
+  margin-top: 0.5em;
+}
+
+.post > * + :is(h1, h2, h3) {
+  margin-top: 1em;
+}
+
+.post :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+
+.post h1 {
+  font-size: 1.75em;
+}
+
+.post h2 {
+  font-size: 1.4em;
+}
+
+.post h3 {
+  font-size: 1.15em;
+}
+
+.post :is(ol, ul) {
+  padding-inline-start: 1.75em;
+}
+
+.post blockquote {
+  border-inline-start: 3px solid #c4c8ce;
+  padding: 0.15em 0 0.15em 1em;
+}
+
+.post blockquote + blockquote {
+  margin-top: 0;
+}
+
+.post :is(code, pre) {
+  background: #ececed;
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, Menlo, 'Malgun Gothic', monospace;
+  font-size: 0.9em;
+}
+
+.post code {
+  padding: 0.1em 0.3em;
+}
+
+.post pre {
+  border-radius: 6px;
+  padding: 0.75em 1em;
+}
+
+.post pre code {
+  background: none;
+  font-size: inherit;
+  padding: 0;
+}
+
+.post img {
+  height: auto;
+  max-width: 100%;
+}
+
+.post table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.post td {
+  border: 1px solid #9ca3af;
+  padding: 6px 10px;
+  vertical-align: top;
+}
