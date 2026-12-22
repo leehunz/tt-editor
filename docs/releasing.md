@@ -12,7 +12,8 @@
 3. **Settings → Build and Deployment → Root Directory**에서 Root Directory 밖의 파일을 빌드에
    포함하는 설정이 켜져 있는지 확인한다. 꺼져 있으면 `packages`를 찾지 못해 빌드가 실패한다.
 
-환경 변수는 필요 없다.
+환경 변수는 필요 없다. 설치 명령은 `site/vercel.json`이 정한다. Vercel의 기본 설치는 `site`의 의존성만
+받는데, 사이트 빌드는 세 패키지도 컴파일하므로 루트에서 전부 설치해야 한다.
 
 ### 그 뒤
 
