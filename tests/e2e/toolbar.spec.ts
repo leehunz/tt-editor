@@ -558,3 +558,53 @@ test('조합 중 도구 모음과 링크 대화상자를 쓰면 글자를 확정
     { insert: '\n', attributes: { list: 'bullet' } },
   ]);
 });
+
+test('본문에 커서가 있으면 테두리가 네 변에서 끊기지 않는다', async ({
+  page,
+}) => {
+  await openCore(page, { preset: 'board' });
+  // 호스트가 테두리를 주지 않고 본문만 스크롤하는 배치. 글이 아래쪽 끝까지 지나간다.
+  await page.addStyleTag({
+    content: `
+      #a .tt-editor {
+        --tt-accent: rgb(255, 0, 0);
+        --tt-padding: 0;
+        border: 0; border-radius: 0; box-sizing: border-box;
+        display: flex; flex-direction: column;
+        position: fixed; inset: 10px auto auto 10px; width: 300px; height: 200px;
+      }
+      #a .tt-body { min-height: 0; overflow-y: auto; }
+      #a .ql-editor > p { background: silver; height: 400px; position: relative; }
+    `,
+  });
+  await body(page).focus();
+  const png = await page.screenshot({
+    clip: { x: 10, y: 10, width: 300, height: 200 },
+  });
+  const broken = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const { naturalWidth: width, naturalHeight: height } = image;
+    const canvas = Object.assign(document.createElement('canvas'), {
+      width,
+      height,
+    });
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const isRing = (x: number, y: number) => {
+      const [red, green, blue] = context.getImageData(x, y, 1, 1).data;
+      return red > 200 && green < 60 && blue < 60;
+    };
+    const count = (length: number, at: (i: number) => [number, number]) =>
+      Array.from({ length }, (_, i) => at(i)).filter(([x, y]) => !isRing(x, y))
+        .length;
+    return {
+      top: count(width, (x) => [x, 0]),
+      bottom: count(width, (x) => [x, height - 1]),
+      left: count(height, (y) => [0, y]),
+      right: count(height, (y) => [width - 1, y]),
+    };
+  }, png.toString('base64'));
+  expect(broken).toEqual({ top: 0, bottom: 0, left: 0, right: 0 });
+});

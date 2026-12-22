@@ -19,6 +19,8 @@
     --tt-error-color,
     color-mix(in srgb, #dc2626 75%, CanvasText)
   );
+  /* 도구 모음, 스크롤바, 본문의 이미지가 포커스 테두리를 덮지 않게 자리를 비워 둔다. */
+  padding: 1px;
   position: relative;
 }
 

@@ -417,6 +417,15 @@ a {
   border-radius: 13px 13px 0 0;
 }
 
+/* 아래에 상태 줄이 이어지므로 편집기 대신 카드 전체의 테두리로 포커스를 알린다. */
+.card:has(.board-editor .ql-editor:focus) {
+  border-color: var(--tt-accent);
+}
+
+.board-editor > .tt-editor:has(.ql-editor:focus) {
+  outline: none;
+}
+
 .board-editor :is(h1, h2, h3),
 .preview :is(h1, h2, h3) {
   letter-spacing: -0.02em;
