@@ -1,3 +1,5 @@
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { ReactNode } from 'react';
 import { type Language, textOf } from '@/lib/site';
 import { Header } from './header';
@@ -28,6 +30,13 @@ export function Document({
         </a>
         <Header language={language} />
         {children}
+        {/* 수집 스크립트는 Vercel이 배포한 곳에만 있다. */}
+        {process.env.VERCEL && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );
