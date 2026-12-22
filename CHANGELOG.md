@@ -3,7 +3,9 @@
 The SDK version and the document version are separate. When the document version goes up,
 older SDKs cannot open new documents.
 
-## Unreleased
+## 0.1.1
+
+Document version 1
 
 - Fixed the focus border being hidden behind the toolbar, the scrollbar and images
 

@@ -1,6 +1,6 @@
 {
   "name": "@tt-editor/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-agnostic WYSIWYG editor core with a portable document format",
   "license": "BSD-3-Clause",
   "author": "Hunjoo Lee",

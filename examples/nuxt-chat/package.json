@@ -1,6 +1,6 @@
 {
   "name": "tt-editor-example-nuxt-chat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Nuxt 채팅. 서버에서 검증하고 첨부를 함께 보낸다",
   "license": "BSD-3-Clause",
@@ -12,8 +12,8 @@
     "start": "node .output/server/index.mjs"
   },
   "dependencies": {
-    "@tt-editor/core": "0.1.0",
-    "@tt-editor/vue": "0.1.0",
+    "@tt-editor/core": "0.1.1",
+    "@tt-editor/vue": "0.1.1",
     "nuxt": "4.7.1",
     "vue": "3.5.48"
   },

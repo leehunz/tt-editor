@@ -1,6 +1,6 @@
 {
   "name": "@tt-editor/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React component for TT Editor",
   "license": "BSD-3-Clause",
   "author": "Hunjoo Lee",
@@ -28,7 +28,7 @@
     }
   },
   "dependencies": {
-    "@tt-editor/core": "0.1.0"
+    "@tt-editor/core": "0.1.1"
   },
   "peerDependencies": {
     "react": ">=18"

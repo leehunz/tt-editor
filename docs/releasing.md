@@ -32,10 +32,8 @@
 세 패키지는 같은 버전으로 올린다. 문서 버전은 따로 센다. 문서 버전이 오르면 이전 SDK는 새 글을
 열지 못한다.
 
-### 0.1.0을 공개하기 전에
+### 아직 하지 않은 점검
 
-- [ ] GitHub 저장소의 **Settings → Advanced Security**에서 Private vulnerability reporting을 켠다.
-      [SECURITY.md](../SECURITY.md)의 신고 링크가 이 기능을 쓴다.
 - [ ] [사람이 하는 점검](./testing.md#사람이-하는-점검)을 Windows, macOS, iOS, Android에서 마친다.
 - [ ] 스크린 리더(NVDA, VoiceOver)로 메뉴와 대화상자를 확인한다.
 - [ ] Safari 실기기에서 입력 지연을 잰다.
@@ -47,7 +45,8 @@
    올린다.
 3. [CHANGELOG.md](../CHANGELOG.md)에 SDK 버전과 문서 버전을 적는다.
 4. `npm login`으로 로그인하고 core, react, vue 순서로 올린다. 어댑터가 코어를 쓰므로 순서를 지킨다.
-   한 번 쓴 버전 번호는 배포를 취소해도 다시 쓸 수 없다.
+   한 번 쓴 버전 번호는 배포를 취소해도 다시 쓸 수 없다. npm 계정에 2단계 인증이 켜져 있어야 하고
+   올릴 때마다 본인 확인을 거치므로 터미널에서 직접 실행한다.
 
    ```sh
    npm run build

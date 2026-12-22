@@ -1,6 +1,6 @@
 {
   "name": "@tt-editor/vue",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Vue 3 component for TT Editor",
   "license": "BSD-3-Clause",
   "author": "Hunjoo Lee",
@@ -28,7 +28,7 @@
     }
   },
   "dependencies": {
-    "@tt-editor/core": "0.1.0"
+    "@tt-editor/core": "0.1.1"
   },
   "peerDependencies": {
     "vue": "^3.3.0"
