@@ -1,0 +1,65 @@
+name: Release
+
+# 파일 이름은 npm의 trusted publisher에 등록돼 있다. 바꾸면 npm에서도 바꿔야 한다.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # 토큰 없이 npm에 배포하고 출처 증명을 남긴다.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          # 다른 작업이 채운 캐시가 배포물에 섞이지 않게 한다.
+          package-manager-cache: false
+      - name: Check the tag
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::The tag is not on main"; exit 1; }
+          for name in core react vue; do
+            version=$(node -p "require('./packages/$name/package.json').version")
+            [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::@tt-editor/$name is $version"; exit 1; }
+          done
+          grep -qxF "## ${GITHUB_REF_NAME#v}" CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry"; exit 1; }
+      - run: npm ci
+      - run: npm run build
+      - name: Publish
+        # 어댑터가 코어를 쓰므로 코어부터 올린다. 다시 실행하면 이미 올라간 것은 건너뛴다.
+        run: |
+          for name in core react vue; do
+            npm view "@tt-editor/$name@${GITHUB_REF_NAME#v}" version 2>/dev/null || npm publish -w "@tt-editor/$name"
+          done
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create the release from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v heading="## ${GITHUB_REF_NAME#v}" '$0 == heading { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md

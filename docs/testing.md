@@ -16,6 +16,7 @@ npm run test:perf        # 입력 지연. 다른 일을 하지 않을 때 잰다
 | `tests/install`             | `npm pack`한 패키지를 Next.js, Nuxt, 지원하는 가장 낮은 버전(React 18.0, Vue 3.3)의 앱에서 확인 |
 | `tests/perf`                | 5만 자 문서의 입력 지연                                                                         |
 
+- PR을 열면 성능을 뺀 전부를 [test.yml](../.github/workflows/test.yml)이 Linux에서 돌린다.
 - 편집기는 `dist`를 읽는다. `packages`를 고쳤으면 `npm run build`를 먼저 돌린다. `test:install`과
   `test:site`는 `dist`를 다시 만들므로 다른 테스트와 함께 돌리지 않는다.
 - 일부만 돌릴 때는 `npx playwright test table --project=chromium`처럼 쓴다.
