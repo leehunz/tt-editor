@@ -561,7 +561,7 @@ test('조합 중 도구 모음과 링크 대화상자를 쓰면 글자를 확정
 
 test('본문에 커서가 있으면 테두리가 네 변에서 끊기지 않는다', async ({
   page,
-}) => {
+}, testInfo) => {
   await openCore(page, { preset: 'board' });
   // 호스트가 테두리를 주지 않고 본문만 스크롤하는 배치. 글이 아래쪽 끝까지 지나간다.
   await page.addStyleTag({
@@ -581,6 +581,7 @@ test('본문에 커서가 있으면 테두리가 네 변에서 끊기지 않는�
   const png = await page.screenshot({
     clip: { x: 10, y: 10, width: 300, height: 200 },
   });
+  await testInfo.attach('테두리', { body: png, contentType: 'image/png' });
   const broken = await page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -596,15 +597,15 @@ test('본문에 커서가 있으면 테두리가 네 변에서 끊기지 않는�
       const [red, green, blue] = context.getImageData(x, y, 1, 1).data;
       return red > 200 && green < 60 && blue < 60;
     };
-    const count = (length: number, at: (i: number) => [number, number]) =>
-      Array.from({ length }, (_, i) => at(i)).filter(([x, y]) => !isRing(x, y))
-        .length;
+    // 끊긴 곳의 위치를 돌려준다.
+    const gaps = (length: number, at: (i: number) => [number, number]) =>
+      Array.from({ length }, (_, i) => i).filter((i) => !isRing(...at(i)));
     return {
-      top: count(width, (x) => [x, 0]),
-      bottom: count(width, (x) => [x, height - 1]),
-      left: count(height, (y) => [0, y]),
-      right: count(height, (y) => [width - 1, y]),
+      top: gaps(width, (x) => [x, 0]),
+      bottom: gaps(width, (x) => [x, height - 1]),
+      left: gaps(height, (y) => [0, y]),
+      right: gaps(height, (y) => [width - 1, y]),
     };
   }, png.toString('base64'));
-  expect(broken).toEqual({ top: 0, bottom: 0, left: 0, right: 0 });
+  expect(broken).toEqual({ top: [], bottom: [], left: [], right: [] });
 });

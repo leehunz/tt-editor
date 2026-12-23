@@ -50,4 +50,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run build
-      - run: npm run ${{ matrix.script }}
+      - id: test
+        run: npm run ${{ matrix.script }}
+      - if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # 작업 이름의 콜론은 파일 이름에 쓸 수 없다.
+          name: results-${{ strategy.job-index }}
+          path: test-results
+          if-no-files-found: ignore
