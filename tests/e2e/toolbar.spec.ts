@@ -577,6 +577,8 @@ test('본문에 커서가 있으면 테두리가 네 변에서 끊기지 않는�
       #a .ql-editor > p { background: silver; height: 400px; position: relative; }
     `,
   });
+  // 폭이 줄면 넘치는 버튼을 다음 프레임에 접는다. 접기 전에는 버튼이 테두리 위에 있다.
+  await expect(button(page, '더보기')).toBeVisible();
   await body(page).focus();
   const png = await page.screenshot({
     clip: { x: 10, y: 10, width: 300, height: 200 },
