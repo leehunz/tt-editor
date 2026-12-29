@@ -63,15 +63,14 @@ vue 순서로 npm에 올린 뒤 GitHub 릴리스를 만든다. 한 번 쓴 버�
 
 ### 배포 권한
 
-npm 토큰을 저장소에 두지 않는다. 패키지마다 npm의 **Settings → Trusted publishing**에 이 저장소의
-`release.yml`을 아래처럼 등록해 두면 그 워크플로가 토큰 없이 배포한다. 워크플로 파일의 이름을 바꾸면
-다시 등록한다. 등록한 뒤 2일 안에 한 번 배포하지 않으면 등록이 만료된다.
+npm 토큰을 저장소에 두지 않는다. 패키지마다 이 저장소의 `release.yml`을 npm에 등록해 두면(trusted
+publishing) 그 워크플로가 토큰 없이 배포한다. npm에 로그인한 PC에서 본인 확인을 거쳐 등록한다.
 
-| 항목                 | 값                   |
-| -------------------- | -------------------- |
-| Publisher            | GitHub Actions       |
-| Organization or user | `leehunz`            |
-| Repository           | `tt-editor`          |
-| Workflow filename    | `release.yml`        |
-| Environment name     | 비워 둔다            |
-| Allowed actions      | `npm publish`를 켠다 |
+```sh
+npm trust github @tt-editor/core --file release.yml --repo leehunz/tt-editor --allow-publish
+npm trust github @tt-editor/react --file release.yml --repo leehunz/tt-editor --allow-publish
+npm trust github @tt-editor/vue --file release.yml --repo leehunz/tt-editor --allow-publish
+```
+
+등록한 뒤 2일 안에 처음 배포하지 않으면 등록이 만료된다. 워크플로 파일의 이름을 바꾸면 다시 등록한다.
+npm 웹에서는 패키지의 **Settings → Trusted publishing**에서 볼 수 있다.
