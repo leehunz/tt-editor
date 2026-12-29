@@ -17,6 +17,7 @@ npm run test:perf        # 입력 지연. 다른 일을 하지 않을 때 잰다
 | `tests/perf`                | 5만 자 문서의 입력 지연                                                                         |
 
 - PR을 열면 성능을 뺀 전부를 [test.yml](../.github/workflows/test.yml)이 Linux에서 돌린다.
+  모두 통과해야 합칠 수 있다. 작업 이름을 바꾸면 GitHub의 `main` 보호 규칙도 함께 바꾼다.
 - 편집기는 `dist`를 읽는다. `packages`를 고쳤으면 `npm run build`를 먼저 돌린다. `test:install`과
   `test:site`는 `dist`를 다시 만들므로 다른 테스트와 함께 돌리지 않는다.
 - 일부만 돌릴 때는 `npx playwright test table --project=chromium`처럼 쓴다.

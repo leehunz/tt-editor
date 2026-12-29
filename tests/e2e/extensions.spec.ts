@@ -532,3 +532,117 @@ test('표의 셀에 붙은 확장 서식도 복사해 붙인다', async ({ page 
     .poll(async () => (await getOps(page))[1]?.attributes)
     .toMatchObject({ align: 'center' });
 });
+
+test.describe('삽입 요소에 붙여 조합', () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'CDP로만 조합을 흉내 낼 수 있다',
+  );
+
+  const embed = { insert: { mention: person } };
+
+  /** 삽입 요소의 앞(0)이나 뒤(1)를 감싸는 보이지 않는 글자에 커서를 놓는다. */
+  const putCaret = (page: Page, side: 0 | 1) =>
+    page.locator('#a .tt-format-mention').evaluate((element, at) => {
+      const guard = at === 0 ? element.firstChild! : element.lastChild!;
+      document.getSelection()!.collapse(guard, at);
+    }, side);
+
+  /** 실제 입력기처럼 음절마다 조합을 확정하고 바로 다음 음절을 시작한다. */
+  const compose = async (page: Page, ...syllables: string[][]) => {
+    const ime = await Ime.create(page);
+    for (const steps of syllables) {
+      await ime.compose(...steps);
+      await ime.commit(steps.at(-1)!);
+    }
+  };
+  const HAN = ['ㅎ', '하', '한'];
+  const GEUL = ['ㄱ', '그', '글'];
+
+  test('바로 뒤에서 이어 조합해도 순서가 남는다', async ({ page }) => {
+    await open(page, {
+      document: doc({ insert: '가' }, embed, { insert: '\n' }),
+    });
+    await putCaret(page, 1);
+    await compose(page, HAN, GEUL);
+    await expectOps(page, [{ insert: '가' }, embed, { insert: '한글\n' }]);
+    expect(await page.evaluate(() => window.editor.getSelection())).toEqual({
+      index: 4,
+      length: 0,
+    });
+  });
+
+  test('바로 뒤에서 확정하고 Enter를 누르면 글자가 앞줄에 남는다', async ({
+    page,
+  }) => {
+    await open(page, { document: doc(embed, { insert: '\n' }) });
+    await putCaret(page, 1);
+    await compose(page, HAN);
+    await page.keyboard.press('Enter');
+    await compose(page, GEUL);
+    await expectOps(page, [embed, { insert: '한\n글\n' }]);
+  });
+
+  test('줄 맨 앞의 삽입 요소 앞에서 이어 조합해도 순서가 남는다', async ({
+    page,
+  }) => {
+    await open(page, { document: doc(embed, { insert: '\n' }) });
+    await putCaret(page, 0);
+    await compose(page, HAN, GEUL);
+    await expectOps(page, [{ insert: '한글' }, embed, { insert: '\n' }]);
+    expect(await page.evaluate(() => window.editor.getSelection())).toEqual({
+      index: 2,
+      length: 0,
+    });
+  });
+
+  test('이어진 두 삽입 요소 사이에서 조합해도 순서가 남는다', async ({
+    page,
+  }) => {
+    await open(page, { document: doc(embed, embed, { insert: '\n' }) });
+    await page
+      .locator('#a .tt-format-mention')
+      .first()
+      .evaluate((element) => {
+        document.getSelection()!.collapse(element.lastChild!, 1);
+      });
+    await compose(page, HAN, GEUL);
+    await expectOps(page, [embed, { insert: '한글' }, embed, { insert: '\n' }]);
+  });
+
+  for (const [side, name] of [
+    [0, '앞'],
+    [1, '뒤'],
+  ] as const) {
+    test(`바로 ${name}에서 조합을 취소하고 다시 조합해도 자리가 남는다`, async ({
+      page,
+    }) => {
+      await open(page, { document: doc(embed, { insert: '\n' }) });
+      await putCaret(page, side);
+      const ime = await Ime.create(page);
+      await ime.compose('ㄱ', '');
+      await ime.commit('');
+      await compose(page, HAN, GEUL);
+      await expectOps(
+        page,
+        side === 0
+          ? [{ insert: '한글' }, embed, { insert: '\n' }]
+          : [embed, { insert: '한글\n' }],
+      );
+    });
+  }
+
+  test('서식이 켜진 삽입 요소 뒤에서 조합하고 되돌린다', async ({ page }) => {
+    const bold = { ...embed, attributes: { bold: true } };
+    await open(page, { document: doc(bold, { insert: '\n' }) });
+    await putCaret(page, 1);
+    await compose(page, HAN, GEUL);
+    await expectOps(page, [
+      bold,
+      { insert: '한글', attributes: { bold: true } },
+      { insert: '\n' },
+    ]);
+    await execute(page, 'undo');
+    await expectOps(page, [bold, { insert: '\n' }]);
+  });
+});

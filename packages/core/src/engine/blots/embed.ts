@@ -40,6 +40,12 @@ class Embed extends EmbedBlot {
     let range: EmbedContextRange | null = null;
     let textNode: Text;
     const text = node.data.split(GUARD_TEXT).join('');
+    // TT-P10: a composition batches several records for one guard, and the first
+    // already moved the text. Returning a range again would move the caret back.
+    if (!text) {
+      if (node.data !== GUARD_TEXT) node.data = GUARD_TEXT;
+      return null;
+    }
     if (node === this.leftGuard) {
       if (this.prev instanceof TextBlot) {
         const prevLength = this.prev.length();
