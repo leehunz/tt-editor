@@ -41,7 +41,7 @@
 
 - 엔진 밖에서 할 수 있으면 엔진을 고치지 않는다. `core/engine.ts`에서 모듈과 blot을 상속해 바꾸는
   쪽이 먼저다.
-- 고쳤으면 `TT-P10`처럼 다음 번호를 주석에 남기고, 엔진 README의 표와 `UPSTREAM.patch`를 함께
+- 고쳤으면 `TT-P11`처럼 다음 번호를 주석에 남기고, 엔진 README의 표와 `UPSTREAM.patch`를 함께
   고친다.
 - 포맷하거나 이름을 바꾸지 않는다. 원본과 비교할 수 없게 된다. Prettier도 이 폴더를 건너뛴다.
 - `npm run test:engine`을 돌린다.
